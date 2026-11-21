@@ -1,3 +1,4 @@
+
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
 
@@ -6,7 +7,7 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  getHello(): string {
+  async getHello(): Promise<{ message: string; userCount: number }> {
     return this.appService.getHello();
   }
 }

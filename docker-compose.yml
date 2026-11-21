@@ -23,14 +23,15 @@ services:
 
   api:
     build:
-      context: ./app/api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: app/api/Dockerfile
 
     restart: unless-stopped
 
     environment:
       NODE_ENV: production
       PORT: 3000
+      DATABASE_URL: postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart
 
     depends_on:
       db:
@@ -54,6 +55,28 @@ services:
 
     depends_on:
       - api
+
+    networks:
+      - vulnmart_network
+  
+  migrate:
+    profiles:
+      - tools
+
+    build:
+      context: .
+      dockerfile: app/api/Dockerfile
+      target: builder
+
+    environment:
+      DATABASE_URL: postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    volumes:
+      - ./db:/app/db
 
     networks:
       - vulnmart_network

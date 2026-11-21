@@ -1,0 +1,11 @@
+.git
+.gitignore
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+evidence
+docs
+tests
+app/web
