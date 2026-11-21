@@ -13,22 +13,49 @@ enum Role {
   ADMIN
 }
 
-model User {
-  id           String  @id @default(uuid()) @db.Uuid
-  email        String  @unique
-  username     String  @unique
-  passwordHash String
-  role         Role    @default(CUSTOMER)
-  isBanned     Boolean @default(false)
-  avatarUrl    String?
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  email             String             @unique
+  username          String             @unique
+  passwordHash      String
+  role              Role               @default(CUSTOMER)
+  isBanned          Boolean            @default(false)
+  avatarUrl         String?
+  orders            Order[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  wallet            Wallet?
+  couponRedemptions CouponRedemption[]
+  files             StoredFile[]
+  auditLogs         AuditLog[]
+  deletedAt         DateTime?
 
   sessions    Session[]
   resetTokens PasswordResetToken[]
   products    Product[]
   reviews     Review[]
+  cart        Cart?
 }
 
 model Session {
@@ -70,16 +97,17 @@ model Category {
 }
 
 model Product {
-  id          String  @id @default(uuid()) @db.Uuid
+  id          String      @id @default(uuid()) @db.Uuid
   name        String
   description String
-  price       Decimal @db.Decimal(12, 2)
-  stock       Int     @default(0)
-  isActive    Boolean @default(true)
+  price       Decimal     @db.Decimal(12, 2)
+  stock       Int         @default(0)
+  isActive    Boolean     @default(true)
   imageUrl    String?
-
-  sellerId   String @db.Uuid
-  categoryId String @db.Uuid
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  sellerId    String      @db.Uuid
+  categoryId  String      @db.Uuid
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -110,4 +138,173 @@ model Review {
 
   @@unique([userId, productId])
   @@index([productId])
+}
+
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @db.Uuid
+  productId String   @db.Uuid
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}
+
+model Order {
+  id     String      @id @default(uuid()) @db.Uuid
+  userId String      @db.Uuid
+  status OrderStatus @default(PENDING)
+
+  subtotal      Decimal @db.Decimal(12, 2)
+  discountTotal Decimal @default(0) @db.Decimal(12, 2)
+  total         Decimal @db.Decimal(12, 2)
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  paidAt           DateTime?
+  items            OrderItem[]
+  couponRedemption CouponRedemption?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String @id @default(uuid()) @db.Uuid
+  orderId   String @db.Uuid
+  productId String @db.Uuid
+
+  productName String
+  unitPrice   Decimal @db.Decimal(12, 2)
+  quantity    Int
+  lineTotal   Decimal @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Wallet {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  balance   Decimal  @default(0) @db.Decimal(12, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+}
+
+model WalletTransaction {
+  id          String                @id @default(uuid()) @db.Uuid
+  walletId    String                @db.Uuid
+  type        WalletTransactionType
+  amount      Decimal               @db.Decimal(12, 2)
+  description String?
+  referenceId String?               @db.Uuid
+  createdAt   DateTime              @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([walletId, createdAt])
+  @@index([referenceId])
+}
+
+model Coupon {
+  id            String             @id @default(uuid()) @db.Uuid
+  code          String             @unique
+  discountType  CouponDiscountType
+  discountValue Decimal            @db.Decimal(12, 2)
+
+  maxUses   Int?
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  isActive  Boolean   @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  redemptions CouponRedemption[]
+
+  @@index([isActive, expiresAt])
+}
+
+model CouponRedemption {
+  id        String   @id @default(uuid()) @db.Uuid
+  couponId  String   @db.Uuid
+  userId    String   @db.Uuid
+  orderId   String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([couponId])
+  @@index([userId])
+  @@index([couponId, userId])
+}
+
+model StoredFile {
+  id           String  @id @default(uuid()) @db.Uuid
+  ownerId      String  @db.Uuid
+  originalName String
+  storageKey   String  @unique
+  mimeType     String
+  sizeBytes    BigInt
+  isPublic     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([isPublic])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  updatedAt   DateTime @updatedAt
 }
