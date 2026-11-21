@@ -1,0 +1,66 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: vulnmart
+      POSTGRES_PASSWORD: vulnmart_dev_only
+      POSTGRES_DB: vulnmart
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vulnmart -d vulnmart"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - vulnmart_network
+
+  api:
+    build:
+      context: ./app/api
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    expose:
+      - "3000"
+
+    networks:
+      - vulnmart_network
+
+  web:
+    build:
+      context: ./app/web
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    depends_on:
+      - api
+
+    networks:
+      - vulnmart_network
+
+volumes:
+  postgres_data:
+
+networks:
+  vulnmart_network:
+    driver: bridge
