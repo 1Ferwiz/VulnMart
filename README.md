@@ -4,7 +4,7 @@ Advanced Cyber Security course project — Cairo University, Faculty of Engineer
 
 ## Current checkpoint — 22 November 2026
 
-Database foundation completed at commit `68cd5db`. Four migrations applied, 17 application tables, 13 custom PostgreSQL CHECK constraints, all 17 Prisma client delegates verified, and the NestJS diagnostic endpoint successfully queried PostgreSQL. React/Nginx and NestJS scaffolds build in Docker. No functional marketplace features, seeded accounts, or intentional vulnerability demonstrations have been completed yet. Next step: 17.1, install and verify Argon2id, then seed data and automate startup.
+Database and infrastructure foundation completed on `feature/backend-auth-foundation` through commit `6695da0` (before this README update). Four migrations, 17 application tables, 13 custom PostgreSQL CHECK constraints, and Argon2id are implemented. The idempotent synthetic seed provides 9 users (1 ADMIN, 3 SELLER, 5 CUSTOMER), 9 wallets, 9 carts, 5 categories, 20 products, 15 reviews, 3 coupons, 5 orders, 10 order items, and 4 site settings. Automated seed-integrity and preservation tests passed. A clean, isolated Docker Compose startup successfully applied all migrations, seeded the database and returned HTTP 200 through NestJS. **Business modules, real authentication endpoints and intentional vulnerability demonstrations are not implemented yet. Next: backend modules A–F, starting with authentication, and frontend work in parallel.**
 
 ## Getting started (Windows PowerShell)
 
@@ -20,14 +20,15 @@ docker version
 docker compose version
 ```
 
-From the repository root, initialize the database before starting the application:
+From the repository root, start the entire application with **one command**. Compose waits for PostgreSQL, then automatically runs the four Prisma migrations and the idempotent seed before starting the API:
 
 ```powershell
-docker compose up -d db
-docker compose run --rm --build migrate npx prisma migrate deploy --schema=/app/db/schema.prisma
 docker compose up -d --build
-docker compose ps
+docker compose ps -a
+docker compose logs --tail=80 migrate
 ```
+
+The one-off `migrate` service should show `Exited (0)`; `db`, `api`, and `web` should be running. No manual migration or seed step is needed for a fresh clone.
 
 Open http://localhost:3000/ for the frontend scaffold. Check the API:
 
@@ -36,9 +37,9 @@ Invoke-RestMethod http://localhost:3000/api/
 docker compose exec db psql -U vulnmart -d vulnmart -c "\dt"
 ```
 
-Expected on a fresh database: API message 'VulnMart API connected to PostgreSQL', userCount 0, 18 tables including _prisma_migrations. No login credentials exist yet. Database migrations and seeding are not automatically run by normal startup at this checkpoint.
+Expected on a fresh database: `{ "message": "VulnMart API connected to PostgreSQL", "userCount": 9 }`. PostgreSQL contains 17 application tables plus `_prisma_migrations`. Synthetic fixture accounts (`admin`, `seller1`–`seller3`, `customer1`–`customer5`) use the development-only password `VulnMartDemo123!`; **login is not available until the authentication module is built**. Never reuse this fixture password for real accounts.
 
-Stop with `docker compose down` (keeps database volume). Do not use `down -v` unless explicitly resetting disposable local data. Use `docker compose logs --tail=100 api` or `docker compose logs --tail=100 db` for troubleshooting. If port 3000 is occupied, stop the conflicting service. If a fresh API starts before migrations finish, apply migrations then restart API.
+Stop with `docker compose down` (keeps database volume). Do not use `down -v` unless explicitly resetting disposable local data. Use `docker compose logs --tail=100 api` or `docker compose logs --tail=100 db` for troubleshooting. If port 3000 is occupied, stop the conflicting service. If startup fails, inspect `docker compose logs --tail=100 migrate`, `api`, and `web`; the API is gated on successful migration and seeding.
 
 ## Technology and versions
 
@@ -54,7 +55,7 @@ Stop with `docker compose down` (keeps database volume). Do not use `down -v` un
 | Frontend TypeScript | ~7.0.2 |
 | Nginx | stable-alpine |
 | Tests | Jest 30, Supertest 7 (backend dependencies) |
-| Password hashing | Argon2id planned, not installed yet |
+| Password hashing | Argon2id installed and verified on Windows and Alpine Docker |
 
 Package manifests and committed package-lock.json files are authoritative for dependency resolution. Use npm ci, not npm update. Docker tags are currently mutable; exact image digest pinning remains a release task.
 
@@ -70,7 +71,7 @@ flowchart LR
   M[Migration tool] --> D
 ```
 
-Only the web container publishes a host port, bound to loopback. API and database communicate within vulnmart_network. Database data persists in postgres_data. Authentication will use opaque server-side cookie sessions, not JWTs. Store password hashes and hashes of random session/reset tokens, not plaintext secrets. File bytes will use dedicated local storage; database stores metadata.
+Web publishes `127.0.0.1:3000`; PostgreSQL also publishes `127.0.0.1:5433` for optional local DBeaver inspection, **not** for remote access. API and database communicate within vulnmart_network. Database data persists in postgres_data. Authentication will use opaque server-side cookie sessions, not JWTs. Store password hashes and hashes of random session/reset tokens, not plaintext secrets. File bytes will use dedicated local storage; database stores metadata.
 
 Controllers handle HTTP, DTOs define input contracts, services implement business rules, guards handle authentication and authorization, and PrismaService handles data access. Add repositories only when they provide meaningful separation. Frontend uses feature modules and reusable UI, same-origin API calls.
 
@@ -81,7 +82,9 @@ Controllers handle HTTP, DTOs define input contracts, services implement busines
 - app/web/ — React/Vite, Nginx configuration, Dockerfile and lockfile
 - db/schema.prisma — canonical database schema
 - db/migrations/ — immutable applied SQL migration history
-- docker-compose.yml — db, api, web, migrate (tools profile)
+- docker-compose.yml — db, api, web, automatic one-off migrate/seed job
+- db/seed.ts — idempotent synthetic fixtures
+- db/verify-seed.ts and db/verify-preservation.ts — seed integrity and preservation checks
 - docs/architecture.md — architectural decisions
 - Planned deliverables: docs/threat-model.pdf, docs/ security reports, evidence/, tests/security/, Makefile, VULNS.md (controlled disclosure per course rules).
 
@@ -98,7 +101,7 @@ Controllers handle HTTP, DTOs define input contracts, services implement busines
 
 Roles: CUSTOMER, SELLER, ADMIN. UUID primary keys, foreign keys, uniqueness, indexes, Decimal(12,2) for money, historical order price snapshots, nullable User.deletedAt for planned soft deletion. One wallet/cart per user, at most one coupon redemption per order. Thirteen SQL CHECK constraints cover catalog, quantities, totals, coupons, wallet amounts and file size. Do not edit migrations already applied. Verify financial and cross-record rules in services as well. Account deletion, physical file cleanup, BigInt JSON serialization and ledger consistency still require service implementation.
 
-Internal development database URL: postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart (synthetic local-only credentials; db hostname resolves inside Docker, not Windows).
+Internal development database URL: `postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart` (synthetic local-only credentials; `db` resolves inside Docker, not Windows). Optional DBeaver: host `127.0.0.1`, port `5433`, database `vulnmart`, username `vulnmart`, password `vulnmart_dev_only`. Do not expose PostgreSQL or the intentionally vulnerable lab to a public network.
 
 ### Schema changes
 
@@ -113,7 +116,7 @@ cd ..\..
 docker compose run --rm --build migrate npx prisma migrate dev --schema=/app/db/schema.prisma --name descriptive_name --create-only
 ```
 
-Review generated SQL for destructive changes before applying with migrate deploy as above. Rebuild API after schema changes: `docker compose up -d --build api`. Do not reset the database to resolve a migration conflict. Keep custom CHECK constraints in SQL migrations.
+Review generated SQL for destructive changes before applying it. Normal Compose startup uses `prisma migrate deploy`. Rebuild API after schema changes: `docker compose up -d --build api`. Do not reset the database to resolve a migration conflict. Keep custom CHECK constraints in SQL migrations.
 
 ## Feature scope and implementation plan
 
@@ -126,7 +129,7 @@ Review generated SQL for destructive changes before applying with migrate deploy
 | E Files | Upload/download, CSV/JSON/XML import, export, URL fetch |
 | F API | Versioned JSON REST /api/v1, login, Swagger, legacy /api/v0 |
 
-Course targets: at least 30 endpoints, 10 application tables, 3 roles with seeded accounts, browser UI, one documented host port, automatic migrations and seed on docker compose up, both contributors visible, reproducible builds. Required Makefile targets: up, down, seed, sec-test. The database table minimum is already met; other targets still require work.
+Course targets: at least 30 endpoints, 10 application tables, 3 roles with seeded accounts, browser UI, one documented host port, automatic migrations and seed on docker compose up, both contributors visible, reproducible builds. Required Makefile targets: up, down, seed, sec-test. The database-table, 3-role fixture, and automatic-init requirements are met; other targets still require work.
 
 ## Security course workflow
 
@@ -136,12 +139,10 @@ Preserve the agreed selection IDs: R1–R8; E1, E8, E11, E16, E20, E29, E31, E32
 
 ## Next tasks
 
-1. Install and test Argon2id locally and in Docker; use consistent verification in auth.
-2. Implement idempotent synthetic seed: admin, seller and customer accounts, wallets/carts, categories/products, reviews/orders/coupons and site settings. Never reset existing balances on routine startup.
-3. Automate migration and seeding with health/dependency ordering.
-4. Implement modules A–F and frontend workflows incrementally; agree API contracts first.
-5. Add tests, evidence, Makefile, threat-model export and controlled manifest; verify requirements and clean-clone startup.
-6. Complete assessment, remediation and release tags in course order.
+1. Backend: implement modular NestJS business modules A–F, beginning with authentication and database-backed cookie sessions. Agree and document API contracts before UI integration.
+2. Frontend: build the React foundation and feature screens using clearly separated mock fixtures until endpoints exist.
+3. Add functional and security tests, evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export and controlled manifest.
+4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
 
 ## Agreed team ownership
 
@@ -153,19 +154,24 @@ Preserve the agreed selection IDs: R1–R8; E1, E8, E11, E16, E20, E29, E31, E32
 
 ### Frontend teammate: start here
 
-Work primarily in app/web. You do not need to implement backend services or modify the database. You can start immediately using synthetic mock data while backend endpoints are being built.
+**Prerequisites:** accept the private collaborator invitation, install Git and Node.js 24 LTS; use VS Code if preferred. Docker Desktop is needed for full-stack integration but **not** for initial frontend-only work. Wait for the backend foundation PR to merge into `main` before starting from `main`.
+
+On a new computer, run:
 
 ```powershell
+git clone https://github.com/1Ferwiz/VulnMart.git
+cd VulnMart
 git switch main
-git fetch origin
-git merge --ff-only origin/main
+git pull --ff-only origin main
 git switch -c feature/frontend-foundation
 cd app/web
 npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-Open the local Vite URL printed in the terminal (normally http://localhost:5173). This is a development-only server, not the final application port. Use mocked responses until the backend contract is available; coordinate a localhost-only Vite API proxy with the backend owner for integration. The Docker release uses same-origin relative API URLs and only port 3000.
+If the repository is already cloned, start in the repository root and omit the `git clone` / `cd VulnMart` lines. Work primarily in `app/web/`; backend code and the Prisma database belong to the backend owner. You **can start the React UI without Docker or completed APIs**, using separate synthetic mock fixtures.
+
+Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). This is a development server, **not** the release URL. The current `vite.config.ts` has no API proxy; do not assume `/api` works on port 5173. Use mock responses initially. For later live integration, coordinate a localhost-only Vite proxy to the running Nginx stack (`127.0.0.1:3000`) and use relative `/api/...` paths. The Docker-served app uses `http://127.0.0.1:3000`.
 
 Frontend deliverables (all planned):
 
@@ -180,7 +186,7 @@ Frontend deliverables (all planned):
 
 Use feature-based organization under src/; proposed folders are features/, components/, lib/ and types/. Keep mock fixtures separate and replace them with real API calls as contracts become available. Do not invent endpoint URLs or response schemas as final contracts. Do not store session tokens in localStorage; the backend will manage cookie sessions. UI role checks are for usability, not a replacement for server authorization. Coordinate any lab-specific behavior with the backend owner and authorized course scope.
 
-For each feature, agree method/path, request/response types, errors, role permissions and pagination before integration. Keep mock and real responses compatible. Run npm run build and npm run lint from app/web before opening a frontend PR. To test the integrated Docker build, return to the repository root and run docker compose up -d --build web, then open http://localhost:3000/. Both teammates retain ownership of their own commits.
+For each feature, agree HTTP method/path, request/response DTOs, error statuses, role permissions, and pagination before connecting real API calls. The existing `/api/` endpoint is only a database diagnostic; versioned business endpoints are still planned. Keep mock and real response shapes aligned. Before each frontend PR run `npm run build` and `npm run lint` from `app/web/`; after frontend changes, test the full Docker build from the repository root with `docker compose up -d --build web` and open `http://127.0.0.1:3000/`. The frontend developer owns `app/web` changes, commits on a feature branch, and opens a PR to `main`; avoid direct changes to `main`.
 
 ## Collaboration
 
