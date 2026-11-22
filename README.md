@@ -14,7 +14,8 @@ Install Git, Docker Desktop with Linux containers and Compose v2, and optionally
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
 git switch main
-git pull --ff-only origin main
+git fetch origin
+git merge --ff-only origin/main
 docker version
 docker compose version
 ```
@@ -142,7 +143,44 @@ Preserve the agreed selection IDs: R1–R8; E1, E8, E11, E16, E20, E29, E31, E32
 5. Add tests, evidence, Makefile, threat-model export and controlled manifest; verify requirements and clean-clone startup.
 6. Complete assessment, remediation and release tags in course order.
 
-Suggested parallel split: one teammate owns auth/admin/commerce services and seed; the other owns catalog/files/frontend workflows, with API contracts coordinated and both reviewing security tests. Adjust together based on workload.
+## Agreed team ownership
+
+| Owner | Responsibilities |
+|---|---|
+| Alfred — Backend | All NestJS modules A–F, PostgreSQL/Prisma, migrations, seed data, authentication, authorization, API contracts, Swagger, backend tests and backend Docker integration |
+| Teammate — Frontend | All React/TypeScript UI for modules A–F, routing, reusable components, forms, client state, API integration, responsive layouts, error/loading states, frontend testing and web Docker integration |
+| Both | Agree API contracts, integrate and review changes, perform authorized local security testing, prepare evidence and course deliverables |
+
+### Frontend teammate: start here
+
+Work primarily in app/web. You do not need to implement backend services or modify the database. You can start immediately using synthetic mock data while backend endpoints are being built.
+
+```powershell
+git switch main
+git fetch origin
+git merge --ff-only origin/main
+git switch -c feature/frontend-foundation
+cd app/web
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+Open the local Vite URL printed in the terminal (normally http://localhost:5173). This is a development-only server, not the final application port. Use mocked responses until the backend contract is available; coordinate a localhost-only Vite API proxy with the backend owner for integration. The Docker release uses same-origin relative API URLs and only port 3000.
+
+Frontend deliverables (all planned):
+
+- Foundation: responsive layout, navigation, route structure, reusable form/table/card components, typed API client, loading and error handling.
+- A: registration, login/logout, password reset/change, profile edit, avatar, account deletion.
+- B: admin dashboard, users, role management, ban/unban, audit records and settings.
+- C: product listing, search/filter/sort/pagination, detail/reviews and seller CRUD forms.
+- D: cart, checkout/coupon UI, order list/details/status, wallet and transfer forms, invoice download.
+- E: file manager, upload/download, CSV/JSON/XML import, export and remote file request UI.
+- F: integrate versioned REST endpoints as supplied by backend; backend owner maintains Swagger and legacy API.
+- Final: browser integration for all three roles, responsive/accessibility checks, build verification and frontend regression tests.
+
+Use feature-based organization under src/; proposed folders are features/, components/, lib/ and types/. Keep mock fixtures separate and replace them with real API calls as contracts become available. Do not invent endpoint URLs or response schemas as final contracts. Do not store session tokens in localStorage; the backend will manage cookie sessions. UI role checks are for usability, not a replacement for server authorization. Coordinate any lab-specific behavior with the backend owner and authorized course scope.
+
+For each feature, agree method/path, request/response types, errors, role permissions and pagination before integration. Keep mock and real responses compatible. Run npm run build and npm run lint from app/web before opening a frontend PR. To test the integrated Docker build, return to the repository root and run docker compose up -d --build web, then open http://localhost:3000/. Both teammates retain ownership of their own commits.
 
 ## Collaboration
 
@@ -150,7 +188,8 @@ Work on feature branches, not directly on main. Pull before starting, stage only
 
 ```powershell
 git switch main
-git pull --ff-only origin main
+git fetch origin
+git merge --ff-only origin/main
 git switch -c feature/your-task
 # Edit and test
 git status --short
