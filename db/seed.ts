@@ -404,6 +404,73 @@ async function seedOrderHistory(): Promise<void> {
 
 
 
+interface SeedSiteSetting {
+  key: string;
+  value: Record<string, string | boolean>;
+  description: string;
+}
+
+const siteSettingFixtures: readonly SeedSiteSetting[] = [
+  {
+    key: 'marketplace.branding',
+    value: {
+      name: 'VulnMart',
+      tagline: 'Your marketplace for everything',
+    },
+    description: 'Public marketplace name and branding',
+  },
+  {
+    key: 'registration.policy',
+    value: {
+      enabled: true,
+    },
+    description: 'Controls whether new users can register',
+  },
+  {
+    key: 'commerce.currency',
+    value: {
+      code: 'EGP',
+      symbol: 'EGP',
+    },
+    description: 'Marketplace display and transaction currency',
+  },
+  {
+    key: 'maintenance.mode',
+    value: {
+      enabled: false,
+    },
+    description: 'Controls marketplace maintenance mode',
+  },
+];
+
+async function seedSiteSettings(): Promise<void> {
+  console.log('Starting site settings seed...');
+
+  for (const fixture of siteSettingFixtures) {
+    await prisma.siteSetting.upsert({
+      where: {
+        key: fixture.key,
+      },
+      update: {},
+      create: {
+        key: fixture.key,
+        value: fixture.value,
+        description: fixture.description,
+      },
+    });
+
+    console.log(`Processed site setting: ${fixture.key}`);
+  }
+
+  console.log(
+  `Site settings seed completed: ${siteSettingFixtures.length} settings.`,
+);
+}
+
+
+
+
+
 async function main(): Promise<void> {
   console.log('Starting VulnMart database seed...');
 
@@ -411,6 +478,7 @@ async function main(): Promise<void> {
   await seedCatalog();
   await seedReviewsAndCoupons();
   await seedOrderHistory();
+  await seedSiteSettings();
 
   console.log('VulnMart database seed completed successfully.');
 }
