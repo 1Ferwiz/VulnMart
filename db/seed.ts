@@ -70,13 +70,130 @@ async function seedIdentity(): Promise<void> {
   }
 }
 
+
+
+interface SeedCategory {
+  name: string;
+  description: string;
+}
+
+interface SeedProduct {
+  name: string;
+  category: string;
+  seller: string;
+  price: string;
+  stock: number;
+}
+
+const seedCategories: readonly SeedCategory[] = [
+  { name: 'Electronics', description: 'Devices and accessories' },
+  { name: 'Home & Kitchen', description: 'Everyday home essentials' },
+  { name: 'Fashion', description: 'Clothing and accessories' },
+  { name: 'Books', description: 'Books and learning materials' },
+  { name: 'Sports & Outdoors', description: 'Sports and outdoor equipment' },
+];
+
+const seedProducts: readonly SeedProduct[] = [
+  { name: 'Wireless Mouse', category: 'Electronics', seller: 'seller1', price: '349.00', stock: 30 },
+  { name: 'Mechanical Keyboard', category: 'Electronics', seller: 'seller1', price: '1499.00', stock: 15 },
+  { name: 'USB-C Hub', category: 'Electronics', seller: 'seller2', price: '699.00', stock: 20 },
+  { name: 'Bluetooth Speaker', category: 'Electronics', seller: 'seller3', price: '899.00', stock: 12 },
+
+  { name: 'Coffee Maker', category: 'Home & Kitchen', seller: 'seller1', price: '2199.00', stock: 10 },
+  { name: 'Desk Lamp', category: 'Home & Kitchen', seller: 'seller2', price: '499.00', stock: 25 },
+  { name: 'Water Bottle', category: 'Home & Kitchen', seller: 'seller3', price: '199.00', stock: 50 },
+  { name: 'Storage Organizer', category: 'Home & Kitchen', seller: 'seller1', price: '299.00', stock: 35 },
+
+  { name: 'Cotton T-Shirt', category: 'Fashion', seller: 'seller2', price: '299.00', stock: 40 },
+  { name: 'Denim Jacket', category: 'Fashion', seller: 'seller3', price: '1199.00', stock: 12 },
+  { name: 'Canvas Backpack', category: 'Fashion', seller: 'seller1', price: '749.00', stock: 22 },
+  { name: 'Baseball Cap', category: 'Fashion', seller: 'seller2', price: '249.00', stock: 30 },
+
+  { name: 'Clean Code', category: 'Books', seller: 'seller3', price: '899.00', stock: 15 },
+  { name: 'The Pragmatic Programmer', category: 'Books', seller: 'seller1', price: '949.00', stock: 12 },
+  { name: 'Computer Networks', category: 'Books', seller: 'seller2', price: '1299.00', stock: 10 },
+  { name: 'Introduction to Algorithms', category: 'Books', seller: 'seller3', price: '1599.00', stock: 8 },
+
+  { name: 'Yoga Mat', category: 'Sports & Outdoors', seller: 'seller1', price: '399.00', stock: 28 },
+  { name: 'Resistance Bands', category: 'Sports & Outdoors', seller: 'seller2', price: '249.00', stock: 35 },
+  { name: 'Football', category: 'Sports & Outdoors', seller: 'seller3', price: '549.00', stock: 18 },
+  { name: 'Camping Lantern', category: 'Sports & Outdoors', seller: 'seller2', price: '699.00', stock: 14 },
+];
+
+async function seedCatalog(): Promise<void> {
+  console.log('Starting VulnMart catalog seed...');
+
+  const categoryIds = new Map<string, string>();
+
+  for (const fixture of seedCategories) {
+    const category = await prisma.category.upsert({
+      where: { name: fixture.name },
+      update: {},
+      create: {
+        name: fixture.name,
+        description: fixture.description,
+      },
+    });
+
+    categoryIds.set(fixture.name, category.id);
+  }
+
+  const sellerIds = new Map<string, string>();
+
+  for (const username of ['seller1', 'seller2', 'seller3']) {
+    const seller = await prisma.user.findUniqueOrThrow({
+      where: { username },
+    });
+
+    if (seller.role !== Role.SELLER) {
+      throw new Error(`${username} is not a seller`);
+    }
+
+    sellerIds.set(username, seller.id);
+  }
+
+  for (const [index, fixture] of seedProducts.entries()) {
+    const categoryId = categoryIds.get(fixture.category);
+    const sellerId = sellerIds.get(fixture.seller);
+
+    if (!categoryId || !sellerId) {
+      throw new Error(`Invalid product fixture: ${fixture.name}`);
+    }
+
+    // Stable IDs let repeat runs identify the same synthetic products.
+    const id = `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
+
+    await prisma.product.upsert({
+      where: { id },
+      update: {},
+      create: {
+        id,
+        name: fixture.name,
+        description: `Demo marketplace listing: ${fixture.name}`,
+        price: fixture.price,
+        stock: fixture.stock,
+        categoryId,
+        sellerId,
+      },
+    });
+  }
+
+  console.log(
+    `Catalog seed completed: ${seedCategories.length} categories, ${seedProducts.length} products.`,
+  );
+}
+
+
+
 async function main(): Promise<void> {
-  console.log('Starting VulnMart identity seed...');
+  console.log('Starting VulnMart database seed...');
 
   await seedIdentity();
+  await seedCatalog();
 
-  console.log('Identity seed completed successfully.');
+  console.log('VulnMart database seed completed successfully.');
 }
+
 
 main()
   .catch((error: unknown) => {
