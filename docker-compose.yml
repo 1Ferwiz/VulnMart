@@ -4,6 +4,10 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
 
+    ports:
+     - "127.0.0.1:5433:5432"
+
+
     environment:
       POSTGRES_USER: vulnmart
       POSTGRES_PASSWORD: vulnmart_dev_only
@@ -36,6 +40,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
     expose:
       - "3000"
@@ -60,9 +66,15 @@ services:
       - vulnmart_network
   
   migrate:
-    profiles:
-      - tools
+    
+    restart: "no"
 
+    command:
+      - sh
+      - -c
+      - >-
+        npx prisma migrate deploy --schema=/app/db/schema.prisma
+        && npx ts-node --project /app/tsconfig.json /app/db/seed.ts
     build:
       context: .
       dockerfile: app/api/Dockerfile
