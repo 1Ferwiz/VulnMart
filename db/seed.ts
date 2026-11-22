@@ -1,5 +1,4 @@
-
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient, Role, CouponDiscountType } from '@prisma/client';
 import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
@@ -185,14 +184,84 @@ async function seedCatalog(): Promise<void> {
 
 
 
+
+// Step 17.4A: Reviews and coupons
+
+async function seedReviewsAndCoupons(): Promise<void> {
+  console.log('Starting reviews and coupons seed...');
+
+  // Three synthetic coupons with different business rules.
+  const coupons = [
+    {
+      code: 'WELCOME10',
+      discountType: CouponDiscountType.PERCENTAGE,
+      discountValue: '10.00',
+      maxUses: 100,
+    },
+    {
+      code: 'SAVE100',
+      discountType: CouponDiscountType.FIXED_AMOUNT,
+      discountValue: '100.00',
+      maxUses: 50,
+    },
+    {
+      code: 'VIP20',
+      discountType: CouponDiscountType.PERCENTAGE,
+      discountValue: '20.00',
+      maxUses: 25,
+    },
+  ];
+
+  for (const fixture of coupons) {
+    await prisma.coupon.upsert({
+      where: { code: fixture.code },
+      update: {},
+      create: fixture,
+    });
+  }
+
+  // Create 15 reviews across existing customers and products.
+  for (let index = 0; index < 15; index++) {
+    const username = `customer${(index % 5) + 1}`;
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { username },
+    });
+
+    const productId =
+      `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
+
+    await prisma.review.upsert({
+      where: {
+        userId_productId: {
+          userId: user.id,
+          productId,
+        },
+      },
+      update: {},
+      create: {
+        userId: user.id,
+        productId,
+        rating: (index % 5) + 1,
+        body: `Demo review ${index + 1}: Product received and tested successfully.`,
+      },
+    });
+  }
+
+  console.log('Reviews and coupons seed completed: 15 reviews, 3 coupons.');
+}
+
+
 async function main(): Promise<void> {
   console.log('Starting VulnMart database seed...');
 
   await seedIdentity();
   await seedCatalog();
+  await seedReviewsAndCoupons();
 
   console.log('VulnMart database seed completed successfully.');
 }
+
 
 
 main()
