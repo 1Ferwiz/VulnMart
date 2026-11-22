@@ -1,4 +1,10 @@
-import { PrismaClient, Role, CouponDiscountType } from '@prisma/client';
+import {
+  PrismaClient,
+  Prisma,
+  Role,
+  OrderStatus,
+  CouponDiscountType,
+} from '@prisma/client';
 import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
@@ -252,12 +258,159 @@ async function seedReviewsAndCoupons(): Promise<void> {
 }
 
 
+
+interface SeedOrder {
+  customer: string;
+  status: OrderStatus;
+  items: readonly {
+    productNumber: number;
+    quantity: number;
+  }[];
+}
+
+const seedOrders: readonly SeedOrder[] = [
+  {
+    customer: 'customer1',
+    status: OrderStatus.DELIVERED,
+    items: [
+      { productNumber: 1, quantity: 2 },
+      { productNumber: 2, quantity: 1 },
+    ],
+  },
+  {
+    customer: 'customer2',
+    status: OrderStatus.SHIPPED,
+    items: [
+      { productNumber: 3, quantity: 1 },
+      { productNumber: 4, quantity: 2 },
+    ],
+  },
+  {
+    customer: 'customer3',
+    status: OrderStatus.PROCESSING,
+    items: [
+      { productNumber: 5, quantity: 1 },
+      { productNumber: 6, quantity: 1 },
+    ],
+  },
+  {
+    customer: 'customer4',
+    status: OrderStatus.PAID,
+    items: [
+      { productNumber: 7, quantity: 3 },
+      { productNumber: 8, quantity: 2 },
+    ],
+  },
+  {
+    customer: 'customer5',
+    status: OrderStatus.PENDING,
+    items: [
+      { productNumber: 9, quantity: 2 },
+      { productNumber: 10, quantity: 1 },
+    ],
+  },
+];
+
+function fixtureUuid(prefix: string, number: number): string {
+  return `${prefix}-0000-4000-8000-${String(number).padStart(12, '0')}`;
+}
+
+async function seedOrderHistory(): Promise<void> {
+  console.log('Starting order history seed...');
+
+  for (const [orderIndex, fixture] of seedOrders.entries()) {
+    const orderId = fixtureUuid('80000000', orderIndex + 1);
+
+    await prisma.$transaction(async (tx) => {
+      // Preserve existing historical orders entirely.
+      const existing = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { id: true },
+      });
+
+      if (existing) {
+        return;
+      }
+
+      const customer = await tx.user.findUniqueOrThrow({
+        where: { username: fixture.customer },
+      });
+
+      if (customer.role !== Role.CUSTOMER) {
+        throw new Error(`${fixture.customer} is not a customer`);
+      }
+
+      const orderItems: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = [];
+
+      for (const [itemIndex, item] of fixture.items.entries()) {
+        const product = await tx.product.findUniqueOrThrow({
+          where: {
+            id: fixtureUuid('70000000', item.productNumber),
+          },
+        });
+
+        if (item.quantity <= 0) {
+          throw new Error('Invalid order item quantity');
+        }
+
+        const unitPrice = new Prisma.Decimal(product.price);
+        const lineTotal = unitPrice.mul(item.quantity);
+
+        orderItems.push({
+          id: fixtureUuid(
+            '81000000',
+            orderIndex * 2 + itemIndex + 1,
+          ),
+          productId: product.id,
+          productName: product.name,
+          unitPrice,
+          quantity: item.quantity,
+          lineTotal,
+        });
+      }
+
+      const subtotal = orderItems.reduce(
+        (sum, item) =>
+            sum.plus(new Prisma.Decimal(item.lineTotal.toString())),
+        new Prisma.Decimal('0.00'),
+        );
+      // No coupon redemptions in this milestone.
+      const discountTotal = new Prisma.Decimal('0.00');
+      const total = subtotal.minus(discountTotal);
+
+      const isPaid = fixture.status !== OrderStatus.PENDING;
+
+      await tx.order.create({
+        data: {
+          id: orderId,
+          userId: customer.id,
+          status: fixture.status,
+          subtotal,
+          discountTotal,
+          total,
+          paidAt: isPaid ? new Date() : null,
+          items: {
+            create: orderItems,
+          },
+        },
+      });
+    });
+
+    console.log(`Processed order for ${fixture.customer}`);
+  }
+
+  console.log('Order history seed completed: 5 orders.');
+}
+
+
+
 async function main(): Promise<void> {
   console.log('Starting VulnMart database seed...');
 
   await seedIdentity();
   await seedCatalog();
   await seedReviewsAndCoupons();
+  await seedOrderHistory();
 
   console.log('VulnMart database seed completed successfully.');
 }
