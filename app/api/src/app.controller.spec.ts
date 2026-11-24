@@ -1,22 +1,44 @@
+
 import { Test, TestingModule } from '@nestjs/testing';
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaService } from './infrastructure/database/prisma.service';
 
 describe('AppController', () => {
   let appController: AppController;
 
+  const mockPrismaService = {
+    user: {
+      count: jest.fn().mockResolvedValue(9),
+    },
+  };
+
   beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+      ],
     }).compile();
 
-    appController = app.get<AppController>(AppController);
+    appController = module.get<AppController>(AppController);
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('returns API and database connection information', async () => {
+      await expect(appController.getHello()).resolves.toEqual({
+        message: 'VulnMart API connected to PostgreSQL',
+        userCount: 9,
+      });
+
+      expect(mockPrismaService.user.count).toHaveBeenCalledTimes(1);
     });
   });
 });
