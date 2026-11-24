@@ -1,9 +1,15 @@
 
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
+
 import { Prisma, Role } from '@prisma/client';
+
+
+import { LoginDto } from './dto/login.dto';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { RegisterDto } from './dto/register.dto';
@@ -71,4 +77,43 @@ export class AuthService {
       throw error;
     }
   }
+
+  async validateCredentials(dto: LoginDto) {
+    const identifier = dto.identifier.trim();
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: identifier.toLowerCase() },
+          { username: identifier },
+        ],
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const passwordValid = await this.passwordService.verify(
+      user.passwordHash,
+      dto.password,
+    );
+
+    if (!passwordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.isBanned || user.deletedAt !== null) {
+      throw new ForbiddenException('Account unavailable');
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      role: user.role,
+    };
+  }
+
+
 }

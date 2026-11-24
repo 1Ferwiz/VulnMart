@@ -1,5 +1,9 @@
 
-import { ConflictException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma, Role } from '@prisma/client';
 
 import { AuthService } from './auth.service';
@@ -18,19 +22,28 @@ describe('AuthService - Registration', () => {
     createdAt,
   };
 
-  const userCreate = jest.fn();
+ 
+const userCreate = jest.fn();
+const userFindFirst = jest.fn();
 
-  const mockPrisma = {
-    $transaction: jest.fn(async (callback) => {
-      return callback({
-        user: { create: userCreate },
-      });
-    }),
-  };
+const mockPrisma = {
+  $transaction: jest.fn(async (callback) => {
+    return callback({
+      user: { create: userCreate },
+    });
+  }),
+  user: {
+    findFirst: userFindFirst,
+  },
+};
+
+
+
 
   const mockPasswordService = {
-    hash: jest.fn().mockResolvedValue('$argon2id$mockhash'),
-  };
+  hash: jest.fn().mockResolvedValue('$argon2id$mockhash'),
+  verify: jest.fn(),
+};
 
   const service = new AuthService(
     mockPrisma as unknown as PrismaService,
@@ -131,4 +144,120 @@ describe('AuthService - Registration', () => {
       'Simulated database failure',
     );
   });
+
+
+  describe('Credential Verification', () => {
+    const loginUser = {
+      id: '11111111-1111-4111-8111-111111111111',
+      username: 'testuser',
+      email: 'test@example.test',
+      passwordHash: '$argon2id$mockhash',
+      role: Role.CUSTOMER,
+      isBanned: false,
+      deletedAt: null,
+    };
+
+    beforeEach(() => {
+      userFindFirst.mockResolvedValue(loginUser);
+      mockPasswordService.verify.mockResolvedValue(true);
+    });
+
+    it('accepts correct username and password', async () => {
+      const result = await service.validateCredentials({
+        identifier: 'testuser',
+        password: 'StrongPassword123!',
+      });
+
+      expect(result).toEqual({
+        id: loginUser.id,
+        username: loginUser.username,
+        email: loginUser.email,
+        role: Role.CUSTOMER,
+      });
+
+      expect(userFindFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { email: 'testuser' },
+            { username: 'testuser' },
+          ],
+        },
+      });
+
+      expect(mockPasswordService.verify).toHaveBeenCalledWith(
+        loginUser.passwordHash,
+        'StrongPassword123!',
+      );
+    });
+
+    it('accepts email login regardless of email case', async () => {
+      await service.validateCredentials({
+        identifier: 'TEST@EXAMPLE.TEST',
+        password: 'StrongPassword123!',
+      });
+
+      expect(userFindFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { email: 'test@example.test' },
+            { username: 'TEST@EXAMPLE.TEST' },
+          ],
+        },
+      });
+    });
+
+    it('rejects an incorrect password', async () => {
+      mockPasswordService.verify.mockResolvedValue(false);
+
+      await expect(
+        service.validateCredentials({
+          identifier: 'testuser',
+          password: 'wrong-password',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('rejects a nonexistent account', async () => {
+      userFindFirst.mockResolvedValue(null);
+
+      await expect(
+        service.validateCredentials({
+          identifier: 'missing_user',
+          password: 'StrongPassword123!',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(mockPasswordService.verify).not.toHaveBeenCalled();
+    });
+
+    it('rejects a banned account', async () => {
+      userFindFirst.mockResolvedValue({
+        ...loginUser,
+        isBanned: true,
+      });
+
+      await expect(
+        service.validateCredentials({
+          identifier: 'testuser',
+          password: 'StrongPassword123!',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects a soft-deleted account', async () => {
+      userFindFirst.mockResolvedValue({
+        ...loginUser,
+        deletedAt: new Date(),
+      });
+
+      await expect(
+        service.validateCredentials({
+          identifier: 'testuser',
+          password: 'StrongPassword123!',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+
 });
