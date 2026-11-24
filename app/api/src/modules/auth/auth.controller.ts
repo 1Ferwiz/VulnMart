@@ -1,12 +1,17 @@
 
+
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+
 import type { Response } from 'express';
 
 import { AuthService, RegisteredUser } from './auth.service';
@@ -16,6 +21,13 @@ import {
   SessionService,
   SESSION_DURATION_MS,
 } from './services/session.service';
+
+
+
+import { SessionAuthGuard } from './guards/session-auth.guard';
+import type { AuthenticatedRequest } from './guards/session-auth.guard';
+
+
 
 @Controller('v1/auth')
 export class AuthController {
@@ -55,4 +67,37 @@ export class AuthController {
       expiresAt: session.expiresAt,
     };
   }
+
+
+  @Get('me')
+  @UseGuards(SessionAuthGuard)
+  getMe(@Req() request: AuthenticatedRequest) {
+    return {
+      user: request.auth!.user,
+    };
+  }
+
+
+
+  @Post('logout')
+  @UseGuards(SessionAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const token = request.cookies.vm_session as string;
+
+    await this.sessionService.revokeSession(token);
+
+    response.clearCookie('vm_session', {
+      path: '/',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
+  }
+
+
+
 }

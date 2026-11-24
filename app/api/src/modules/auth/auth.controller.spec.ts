@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { Role } from '@prisma/client';
-
+import type { AuthenticatedRequest } from './guards/session-auth.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { SessionService, SESSION_DURATION_MS } from './services/session.service';
@@ -28,14 +28,15 @@ describe('AuthController - Login', () => {
   const mockAuthService = {
     validateCredentials: jest.fn(),
   };
+const mockSessionService = {
+  createSession: jest.fn(),
+  revokeSession: jest.fn(),
+};
+const mockResponse = {
+  cookie: jest.fn(),
+  clearCookie: jest.fn(),
+};
 
-  const mockSessionService = {
-    createSession: jest.fn(),
-  };
-
-  const mockResponse = {
-    cookie: jest.fn(),
-  };
 
   const controller = new AuthController(
     mockAuthService as unknown as AuthService,
@@ -138,4 +139,99 @@ describe('AuthController - Login', () => {
 
     expect(mockResponse.cookie).not.toHaveBeenCalled();
   });
+
+
+  describe('Current authenticated user', () => {
+    it('returns the authenticated user from the request', () => {
+      const request = {
+        auth: {
+          sessionId: '33333333-3333-4333-8333-333333333333',
+          user: publicUser,
+        },
+      } as AuthenticatedRequest;
+
+      const result = controller.getMe(request);
+
+      expect(result).toEqual({
+        user: publicUser,
+      });
+    });
+
+    it('does not expose the session ID or password hash', () => {
+      const request = {
+        auth: {
+          sessionId: '33333333-3333-4333-8333-333333333333',
+          user: publicUser,
+        },
+      } as AuthenticatedRequest;
+
+      const result = controller.getMe(request);
+
+      expect(result).not.toHaveProperty('sessionId');
+      expect(result.user).not.toHaveProperty('passwordHash');
+      expect(JSON.stringify(result)).not.toContain(
+        '33333333-3333-4333-8333-333333333333',
+      );
+    });
+  });
+
+
+
+  describe('Logout', () => {
+    const testToken = 'synthetic-logout-token';
+
+    const authenticatedRequest = {
+      cookies: {
+        vm_session: testToken,
+      },
+      auth: {
+        sessionId: '33333333-3333-4333-8333-333333333333',
+        user: publicUser,
+      },
+    } as AuthenticatedRequest;
+
+    it('revokes the current session', async () => {
+      await controller.logout(
+        authenticatedRequest,
+        mockResponse as unknown as Response,
+      );
+
+      expect(mockSessionService.revokeSession)
+        .toHaveBeenCalledWith(testToken);
+    });
+
+    it('clears the session cookie', async () => {
+      await controller.logout(
+        authenticatedRequest,
+        mockResponse as unknown as Response,
+      );
+
+      expect(mockResponse.clearCookie).toHaveBeenCalledWith(
+        'vm_session',
+        {
+          path: '/',
+          httpOnly: true,
+          secure: false,
+          sameSite: 'lax',
+        },
+      );
+    });
+
+    it('does not clear the cookie if revocation fails', async () => {
+      mockSessionService.revokeSession.mockRejectedValue(
+        new Error('Database unavailable'),
+      );
+
+      await expect(
+        controller.logout(
+          authenticatedRequest,
+          mockResponse as unknown as Response,
+        ),
+      ).rejects.toThrow('Database unavailable');
+
+      expect(mockResponse.clearCookie).not.toHaveBeenCalled();
+    });
+  });
+
+
 });
