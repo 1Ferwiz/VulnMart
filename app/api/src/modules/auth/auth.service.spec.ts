@@ -22,7 +22,6 @@ describe('AuthService - Registration', () => {
     createdAt,
   };
 
- 
 const userCreate = jest.fn();
 const userFindFirst = jest.fn();
 
