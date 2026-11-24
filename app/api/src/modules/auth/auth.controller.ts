@@ -99,5 +99,26 @@ export class AuthController {
   }
 
 
+  @Post('logout-all')
+  @UseGuards(SessionAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logoutAll(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const userId = request.auth!.user.id;
+
+    await this.sessionService.revokeAllSessions(userId);
+
+    response.clearCookie('vm_session', {
+      path: '/',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
+  }
+
+
+
 
 }

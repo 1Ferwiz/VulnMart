@@ -28,9 +28,11 @@ describe('AuthController - Login', () => {
   const mockAuthService = {
     validateCredentials: jest.fn(),
   };
+
 const mockSessionService = {
   createSession: jest.fn(),
   revokeSession: jest.fn(),
+  revokeAllSessions: jest.fn(),
 };
 const mockResponse = {
   cookie: jest.fn(),
@@ -233,5 +235,62 @@ const mockResponse = {
     });
   });
 
+
+  describe('Logout All Sessions', () => {
+    const authenticatedRequest = {
+      cookies: {
+        vm_session: 'synthetic-session-token',
+      },
+      auth: {
+        sessionId: '33333333-3333-4333-8333-333333333333',
+        user: publicUser,
+      },
+    } as AuthenticatedRequest;
+
+    it('revokes all sessions belonging to the authenticated user', async () => {
+      await controller.logoutAll(
+        authenticatedRequest,
+        mockResponse as unknown as Response,
+      );
+
+      expect(mockSessionService.revokeAllSessions)
+        .toHaveBeenCalledWith(publicUser.id);
+
+      expect(mockSessionService.revokeAllSessions)
+        .toHaveBeenCalledTimes(1);
+    });
+
+    it('clears the current browser session cookie', async () => {
+      await controller.logoutAll(
+        authenticatedRequest,
+        mockResponse as unknown as Response,
+      );
+
+      expect(mockResponse.clearCookie).toHaveBeenCalledWith(
+        'vm_session',
+        {
+          path: '/',
+          httpOnly: true,
+          secure: false,
+          sameSite: 'lax',
+        },
+      );
+    });
+
+    it('does not clear the cookie when database revocation fails', async () => {
+      mockSessionService.revokeAllSessions.mockRejectedValue(
+        new Error('Database unavailable'),
+      );
+
+      await expect(
+        controller.logoutAll(
+          authenticatedRequest,
+          mockResponse as unknown as Response,
+        ),
+      ).rejects.toThrow('Database unavailable');
+
+      expect(mockResponse.clearCookie).not.toHaveBeenCalled();
+    });
+  });
 
 });
