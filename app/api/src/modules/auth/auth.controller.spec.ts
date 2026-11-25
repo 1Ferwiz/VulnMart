@@ -9,6 +9,7 @@ import type { AuthenticatedRequest } from './guards/session-auth.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { SessionService, SESSION_DURATION_MS } from './services/session.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 describe('AuthController - Login', () => {
   const loginDto = {
@@ -27,17 +28,18 @@ describe('AuthController - Login', () => {
 
   const mockAuthService = {
     validateCredentials: jest.fn(),
+    changePassword: jest.fn(),
   };
 
-const mockSessionService = {
-  createSession: jest.fn(),
-  revokeSession: jest.fn(),
-  revokeAllSessions: jest.fn(),
-};
-const mockResponse = {
-  cookie: jest.fn(),
-  clearCookie: jest.fn(),
-};
+  const mockSessionService = {
+    createSession: jest.fn(),
+    revokeSession: jest.fn(),
+    revokeAllSessions: jest.fn(),
+  };
+  const mockResponse = {
+    cookie: jest.fn(),
+    clearCookie: jest.fn(),
+  };
 
 
   const controller = new AuthController(
@@ -49,6 +51,8 @@ const mockResponse = {
     jest.resetAllMocks();
 
     mockAuthService.validateCredentials.mockResolvedValue(publicUser);
+
+    mockAuthService.changePassword.mockResolvedValue(undefined);
 
     mockSessionService.createSession.mockResolvedValue({
       token: 'synthetic-session-token',
@@ -293,4 +297,152 @@ const mockResponse = {
     });
   });
 
+  describe('Change Password', () => {
+    const changePasswordDto: ChangePasswordDto = {
+      currentPassword: 'OldPassword123!',
+      newPassword: 'NewPassword456!',
+    };
+
+    const authenticatedRequest = {
+      cookies: {
+        vm_session: 'synthetic-session-token',
+      },
+      auth: {
+        sessionId: '33333333-3333-4333-8333-333333333333',
+        user: publicUser,
+      },
+    } as AuthenticatedRequest;
+
+    it('changes the password of the authenticated user and clears the session cookie', async () => {
+      await expect(
+        controller.changePassword(
+          authenticatedRequest,
+          changePasswordDto,
+          mockResponse as unknown as Response,
+        ),
+      ).resolves.toBeUndefined();
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledWith(
+          publicUser.id,
+          changePasswordDto,
+        );
+
+      expect(mockResponse.clearCookie)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockResponse.clearCookie).toHaveBeenCalledWith(
+        'vm_session',
+        {
+          path: '/',
+          httpOnly: true,
+          secure: false,
+          sameSite: 'lax',
+        },
+      );
+
+      expect(
+        mockAuthService.changePassword.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        mockResponse.clearCookie.mock.invocationCallOrder[0],
+      );
+
+      expect(mockSessionService.revokeSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.revokeAllSessions)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.createSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockResponse.cookie)
+        .not.toHaveBeenCalled();
+    });
+    it('does not clear the session cookie when the current password is incorrect', async () => {
+      const unauthorizedError = new UnauthorizedException(
+        'Current password is incorrect',
+      );
+
+      mockAuthService.changePassword.mockRejectedValueOnce(
+        unauthorizedError,
+      );
+
+      await expect(
+        controller.changePassword(
+          authenticatedRequest,
+          changePasswordDto,
+          mockResponse as unknown as Response,
+        ),
+      ).rejects.toBe(unauthorizedError);
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledWith(
+          publicUser.id,
+          changePasswordDto,
+        );
+
+      expect(mockResponse.clearCookie)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.revokeSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.revokeAllSessions)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.createSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockResponse.cookie)
+        .not.toHaveBeenCalled();
+    });
+
+    it('does not clear the session cookie when password change fails unexpectedly', async () => {
+      const serviceError = new Error('Database unavailable');
+
+      mockAuthService.changePassword.mockRejectedValueOnce(
+        serviceError,
+      );
+
+      await expect(
+        controller.changePassword(
+          authenticatedRequest,
+          changePasswordDto,
+          mockResponse as unknown as Response,
+        ),
+      ).rejects.toBe(serviceError);
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledTimes(1);
+
+      expect(mockAuthService.changePassword)
+        .toHaveBeenCalledWith(
+          publicUser.id,
+          changePasswordDto,
+        );
+
+      expect(mockResponse.clearCookie)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.revokeSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.revokeAllSessions)
+        .not.toHaveBeenCalled();
+
+      expect(mockSessionService.createSession)
+        .not.toHaveBeenCalled();
+
+      expect(mockResponse.cookie)
+        .not.toHaveBeenCalled();
+    });
+
+  });
 });

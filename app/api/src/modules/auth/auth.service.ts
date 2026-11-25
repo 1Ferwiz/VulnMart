@@ -1,14 +1,17 @@
 
+
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 
+
 import { Prisma, Role } from '@prisma/client';
 
-
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service';
@@ -28,7 +31,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
-  ) {}
+  ) { }
 
   async register(dto: RegisterDto): Promise<RegisteredUser> {
     const email = dto.email.trim().toLowerCase();
@@ -113,6 +116,77 @@ export class AuthService {
       username: user.username,
       role: user.role,
     };
+  }
+
+
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user || user.isBanned || user.deletedAt !== null) {
+      throw new UnauthorizedException('Account unavailable');
+    }
+
+    const currentPasswordValid = await this.passwordService.verify(
+      user.passwordHash,
+      dto.currentPassword,
+    );
+
+    if (!currentPasswordValid) {
+      throw new UnauthorizedException(
+        'Current password is incorrect',
+      );
+    }
+
+    const samePassword = await this.passwordService.verify(
+      user.passwordHash,
+      dto.newPassword,
+    );
+
+    if (samePassword) {
+      throw new BadRequestException(
+        'New password must be different from current password',
+      );
+    }
+
+    const newPasswordHash = await this.passwordService.hash(
+      dto.newPassword,
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: {
+          id: userId,
+          passwordHash: user.passwordHash,
+          isBanned: false,
+          deletedAt: null,
+        },
+        data: {
+          passwordHash: newPasswordHash,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException(
+          'Account changed during password update; please retry',
+        );
+      }
+
+      await tx.session.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+    });
   }
 
 

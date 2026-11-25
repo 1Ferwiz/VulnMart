@@ -17,6 +17,7 @@ import type { Response } from 'express';
 import { AuthService, RegisteredUser } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import {
   SessionService,
   SESSION_DURATION_MS,
@@ -34,7 +35,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessionService: SessionService,
-  ) {}
+  ) { }
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -119,6 +120,25 @@ export class AuthController {
   }
 
 
+  @Post('change-password')
+  @UseGuards(SessionAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const userId = request.auth!.user.id;
+
+    await this.authService.changePassword(userId, dto);
+
+    response.clearCookie('vm_session', {
+      path: '/',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
+  }
 
 
 }
