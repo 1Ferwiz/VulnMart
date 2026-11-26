@@ -2,12 +2,19 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './features/auth/AuthContext'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { Layout } from './components/Layout'
-import { HomePage } from './features/home/HomePage'
+import { ProductsPage } from './features/catalog/ProductsPage'
+import { ProductDetailPage } from './features/catalog/ProductDetailPage'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
 import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './features/auth/pages/ResetPasswordPage'
 import { AccountPage } from './features/auth/pages/AccountPage'
+import { SellerProductsPage } from './features/seller/SellerProductsPage'
+import { AdminLayout } from './features/admin/AdminLayout'
+import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
+import { AdminUsersPage } from './features/admin/AdminUsersPage'
+import { AdminAuditPage } from './features/admin/AdminAuditPage'
+import { AdminSettingsPage } from './features/admin/AdminSettingsPage'
 
 function App() {
   return (
@@ -15,11 +22,14 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={<ProductsPage />} />
+            <Route path="products/:id" element={<ProductDetailPage />} />
+
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
+
             <Route
               path="account"
               element={
@@ -28,6 +38,30 @@ function App() {
                 </RequireAuth>
               }
             />
+
+            <Route
+              path="seller/products"
+              element={
+                <RequireAuth roles={['SELLER']}>
+                  <SellerProductsPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="admin"
+              element={
+                <RequireAuth roles={['ADMIN']}>
+                  <AdminLayout />
+                </RequireAuth>
+              }
+            >
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="audit" element={<AdminAuditPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
+            </Route>
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

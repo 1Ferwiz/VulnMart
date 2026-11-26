@@ -49,12 +49,20 @@ export class AdminController {
     return this.dashboard.get();
   }
 
+  // [VULN:R7] (T02) Broken function-level authorization in user management. These two
+  // handler-level @Roles overrides widen the class-level [Role.ADMIN] requirement to all
+  // authenticated roles, so any logged-in CUSTOMER or SELLER can enumerate the full user
+  // directory (emails, roles, ban/deletion status) and read any account by id. The
+  // RolesGuard reads the handler decorator first, so these override the admin-only class
+  // rule. Phase 3 removes both overrides so the class-level [Role.ADMIN] applies.
   @Get('users')
+  @Roles([Role.ADMIN, Role.SELLER, Role.CUSTOMER])
   listUsers(@Query() query: ListUsersDto) {
     return this.users.list(query);
   }
 
   @Get('users/:id')
+  @Roles([Role.ADMIN, Role.SELLER, Role.CUSTOMER])
   getUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.users.get(id);
   }

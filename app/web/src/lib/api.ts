@@ -1,10 +1,8 @@
-// Typed client for the Module A Accounts API.
-// Same-origin requests; the browser manages the vm_session cookie. See
-// docs/module-a-api.md for the authoritative contract.
+// Typed client for the Module A Accounts API. See docs/module-a-api.md.
+import { apiRequest, jsonBody, type Role } from './http'
 
-const BASE = '/api/v1/auth'
-
-export type Role = 'CUSTOMER' | 'SELLER' | 'ADMIN'
+export { ApiRequestError } from './http'
+export type { Role } from './http'
 
 export interface PublicUser {
   id: string
@@ -12,77 +10,13 @@ export interface PublicUser {
   email: string
   role: Role
   avatarUrl?: string | null
-  // NOTE (lab): the v1-vulnerable backend over-exposes the fields below through
-  // GET /me (Phase-0 scenario R8 / T11). They are typed here so the UI can surface the
-  // leak for red/blue evidence; a patched backend will stop returning them.
+  // NOTE (lab): the v1-vulnerable backend over-exposes the fields below through GET /me
+  // (Phase-0 scenario R8 / T11). Typed here so the account screen can surface the leak.
   passwordHash?: string
   isBanned?: boolean
   deletedAt?: string | null
   createdAt?: string
   updatedAt?: string
-}
-
-export interface ApiError {
-  statusCode: number
-  message: string | string[]
-  error?: string
-  retryAfter?: string | null
-}
-
-export class ApiRequestError extends Error {
-  readonly status: number
-  readonly body: ApiError | null
-  constructor(status: number, body: ApiError | null) {
-    const msg = body
-      ? Array.isArray(body.message)
-        ? body.message.join(', ')
-        : body.message
-      : `Request failed (${status})`
-    super(msg)
-    this.name = 'ApiRequestError'
-    this.status = status
-    this.body = body
-  }
-}
-
-async function request<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    credentials: 'same-origin',
-    ...options,
-  })
-
-  if (res.status === 204) return undefined as T
-
-  let body: unknown = null
-  const text = await res.text()
-  if (text) {
-    try {
-      body = JSON.parse(text)
-    } catch {
-      body = { statusCode: res.status, message: text }
-    }
-  }
-
-  if (!res.ok) {
-    const err = (body ?? null) as ApiError | null
-    if (err && res.headers.has('retry-after')) {
-      err.retryAfter = res.headers.get('retry-after')
-    }
-    throw new ApiRequestError(res.status, err)
-  }
-
-  return body as T
-}
-
-function jsonBody(data: unknown): RequestInit {
-  return {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  }
 }
 
 export interface LoginResult {
@@ -91,58 +25,51 @@ export interface LoginResult {
   returnTo?: string
 }
 
+const req = <T>(path: string, options?: RequestInit) =>
+  apiRequest<T>(`/auth${path}`, options)
+
 export const authApi = {
   register: (data: { username: string; email: string; password: string }) =>
-    request<PublicUser>('/register', jsonBody(data)),
+    req<PublicUser>('/register', jsonBody(data)),
 
   login: (data: { identifier: string; password: string; returnTo?: string }) =>
-    request<LoginResult>('/login', jsonBody(data)),
+    req<LoginResult>('/login', jsonBody(data)),
 
-  me: () => request<{ user: PublicUser }>('/me', { method: 'GET' }),
+  me: () => req<{ user: PublicUser }>('/me', { method: 'GET' }),
 
-  logout: () => request<void>('/logout', { method: 'POST' }),
+  logout: () => req<void>('/logout', { method: 'POST' }),
 
-  logoutAll: () => request<void>('/logout-all', { method: 'POST' }),
+  logoutAll: () => req<void>('/logout-all', { method: 'POST' }),
 
   changePassword: (data: { currentPassword: string; newPassword: string }) =>
-    request<void>('/change-password', jsonBody(data)),
+    req<void>('/change-password', jsonBody(data)),
 
   forgotPassword: (email: string) =>
-    request<{ message: string }>('/forgot-password', jsonBody({ email })),
+    req<{ message: string }>('/forgot-password', jsonBody({ email })),
 
   resetPassword: (data: { token: string; newPassword: string }) =>
-    request<void>('/reset-password', jsonBody(data)),
+    req<void>('/reset-password', jsonBody(data)),
 
-  // PATCH /me. `role` is included deliberately: the v1-vulnerable backend accepts it
-  // (Phase-0 scenario E29 / T02 privileged-field mass assignment). A patched backend
-  // ignores or rejects it.
+  // `role` is accepted by the v1-vulnerable backend (E29 mass assignment); the UI does
+  // not send it, but it stays in the type so the lab path is reachable from code.
   updateProfile: (data: {
     username?: string
     email?: string
     currentPassword?: string
     role?: Role
-  }) =>
-    request<{ user: PublicUser }>('/me', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    }),
+  }) => req<{ user: PublicUser }>('/me', jsonBody(data, 'PATCH')),
 
   deleteAccount: (currentPassword: string) =>
-    request<void>('/me', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ currentPassword }),
-    }),
+    req<void>('/me', jsonBody({ currentPassword }, 'DELETE')),
 
   uploadAvatar: (file: File) => {
     const form = new FormData()
     form.append('avatar', file)
-    return request<{ avatarUrl: string }>('/me/avatar', {
+    return req<{ avatarUrl: string }>('/me/avatar', {
       method: 'PUT',
       body: form,
     })
   },
 
-  avatarUrl: () => `${BASE}/me/avatar`,
+  avatarUrl: () => `/api/v1/auth/me/avatar`,
 }

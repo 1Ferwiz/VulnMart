@@ -513,3 +513,335 @@ a:hover {
   color: var(--muted);
   padding: 4rem;
 }
+
+/* ---------- Catalog / storefront ---------- */
+.hero-search {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  max-width: 520px;
+}
+.hero-search input {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+}
+.hero-search input:focus {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+.chip-on {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.compact {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  width: auto;
+}
+
+.product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb-initial {
+  font-weight: 800;
+  font-size: 2.4rem;
+  color: var(--brand);
+  opacity: 0.55;
+}
+.thumb-initial.lg {
+  font-size: 5rem;
+}
+.product-rating {
+  min-height: 1.1rem;
+  font-size: 0.82rem;
+}
+.product-rating span {
+  color: var(--muted);
+}
+.stars {
+  color: var(--star);
+  letter-spacing: 1px;
+}
+.muted-xs {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.stock-ok {
+  color: var(--price);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.stock-out {
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ---------- Product detail ---------- */
+.crumbs {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 1rem;
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+}
+.detail-media {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.detail-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-info h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+.detail-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.detail-price {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--price);
+  margin-bottom: 0.5rem;
+}
+.detail-seller {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+.detail-desc {
+  line-height: 1.6;
+  margin: 0 0 1.25rem;
+  white-space: pre-wrap;
+}
+
+/* ---------- Reviews ---------- */
+.reviews {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.75rem;
+}
+.reviews h2 {
+  margin: 0 0 1rem;
+}
+.review-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.review {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  background: var(--surface);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.review-body {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* ---------- Forms / layout helpers ---------- */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.toolbar .field-input {
+  width: auto;
+}
+.toolbar input.field-input {
+  min-width: 240px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.pager-info {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 3rem;
+}
+
+/* ---------- Admin ---------- */
+.subnav {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.subnav-link {
+  padding: 0.6rem 0.9rem;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.subnav-link:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.subnav-link.active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.badge-neutral {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.badge-green {
+  color: #065f46;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.badge-red {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.badge-blue {
+  color: #1e40af;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.badge-amber {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+/* ---------- Card head with action ---------- */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.05rem 1.3rem;
+  border-bottom: 1px solid var(--border);
+}
+.card-head .card-title {
+  padding: 0;
+  border: none;
+}
