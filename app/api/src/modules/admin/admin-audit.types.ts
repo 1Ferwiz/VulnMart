@@ -7,6 +7,7 @@ export enum AdminAuditAction {
   CategoryUpdated = 'ADMIN_CATEGORY_UPDATED',
   CategoryDeleted = 'ADMIN_CATEGORY_DELETED',
   ReviewDeleted = 'ADMIN_REVIEW_DELETED',
+  OrderStatusChanged = 'ADMIN_ORDER_STATUS_CHANGED',
 }
 
 export enum AdminAuditEntity {
@@ -14,4 +15,5 @@ export enum AdminAuditEntity {
   SiteSetting = 'SITE_SETTING',
   Category = 'CATEGORY',
   Review = 'REVIEW',
+  Order = 'ORDER',
 }

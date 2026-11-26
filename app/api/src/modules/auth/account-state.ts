@@ -1,8 +1,22 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import { Role } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 
 export const activeAccount = { isBanned: false, deletedAt: null };
+
+export function lockActiveAccounts(
+  tx: Prisma.TransactionClient,
+  ids: string[],
+) {
+  if (ids.length === 0) return Promise.resolve([]);
+  const accounts = Prisma.join(
+    [...new Set(ids)].map((id) => Prisma.sql`${id}::uuid`),
+  );
+  return tx.$queryRaw<{ id: string; username: string; role: Role }[]>`
+    SELECT id, username, role FROM "User"
+    WHERE id IN (${accounts}) AND NOT "isBanned" AND "deletedAt" IS NULL
+    ORDER BY id FOR SHARE
+  `;
+}
 
 export async function lockValidSession(
   tx: Prisma.TransactionClient,
