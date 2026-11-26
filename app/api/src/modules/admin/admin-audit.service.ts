@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { AdminAuditAction } from './admin-audit.types';
 import type { ListAuditLogsDto } from './dto/audit-logs.dto';
-import { paginate } from './dto/pagination.dto';
+import { paginate } from '../../common/pagination';
 
 @Injectable()
 export class AdminAuditService {

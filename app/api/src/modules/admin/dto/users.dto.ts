@@ -11,7 +11,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-import { PaginationDto } from './pagination.dto';
+import { PaginationDto } from '../../../common/pagination';
 
 export const accountStatuses = ['ACTIVE', 'BANNED', 'DELETED'] as const;
 const sortFields = ['createdAt', 'username', 'email'] as const;

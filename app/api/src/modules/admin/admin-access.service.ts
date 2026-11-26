@@ -9,6 +9,7 @@ import { PrismaService } from '../../infrastructure/database/prisma.service';
 import {
   lockActiveAccount,
   lockAdministratorChanges,
+  lockValidSession,
 } from '../auth/account-state';
 
 export interface AdminActor {
@@ -32,15 +33,7 @@ export class AdminAccessService {
         if (!account) throw new UnauthorizedException('Account unavailable');
 
         // Hold the session row against revocation while committing the mutation.
-        const [session] = await tx.$queryRaw<{ expiresAt: Date }[]>`
-        SELECT "expiresAt" FROM "Session"
-        WHERE id = ${actor.sessionId}::uuid AND "userId" = ${actor.id}::uuid
-          AND "revokedAt" IS NULL
-        FOR SHARE
-      `;
-        if (!session || session.expiresAt <= new Date()) {
-          throw new UnauthorizedException('Invalid or expired session');
-        }
+        await lockValidSession(tx, actor.id, actor.sessionId);
         if (account.role !== Role.ADMIN) {
           throw new ForbiddenException('Insufficient permissions');
         }

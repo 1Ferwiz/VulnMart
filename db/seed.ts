@@ -126,12 +126,27 @@ const seedProducts: readonly SeedProduct[] = [
 ];
 
 async function seedCatalog(): Promise<void> {
+  const ids = seedProducts.map((_, index) => fixtureUuid('70000000', index + 1));
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(6842561, 2)`;
+    // The fixture products keep their IDs through deactivation and reassignment.
+    // Their presence marks an initialized catalog, even after categories or reviews are removed.
+    if (await tx.product.count({ where: { id: { in: ids } } }) === ids.length) {
+      console.log('Catalog already initialized; preserving category and review changes.');
+      return;
+    }
+    await seedCatalogFixtures(tx);
+    await seedReviews(tx);
+  }, { timeout: 20_000 });
+}
+
+async function seedCatalogFixtures(tx: Prisma.TransactionClient): Promise<void> {
   console.log('Starting VulnMart catalog seed...');
 
   const categoryIds = new Map<string, string>();
 
   for (const fixture of seedCategories) {
-    const category = await prisma.category.upsert({
+    const category = await tx.category.upsert({
       where: { name: fixture.name },
       update: {},
       create: {
@@ -146,7 +161,7 @@ async function seedCatalog(): Promise<void> {
   const sellerIds = new Map<string, string>();
 
   for (const username of ['seller1', 'seller2', 'seller3']) {
-    const seller = await prisma.user.findUniqueOrThrow({
+    const seller = await tx.user.findUniqueOrThrow({
       where: { username },
     });
 
@@ -163,9 +178,9 @@ async function seedCatalog(): Promise<void> {
     }
 
     // Stable IDs let repeat runs identify the same synthetic products.
-    const id = `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
+    const id = fixtureUuid('70000000', index + 1);
 
-    await prisma.product.upsert({
+    await tx.product.upsert({
       where: { id },
       update: {},
       create: {
@@ -188,10 +203,8 @@ async function seedCatalog(): Promise<void> {
 
 
 
-// Step 17.4A: Reviews and coupons
-
-async function seedReviewsAndCoupons(): Promise<void> {
-  console.log('Starting reviews and coupons seed...');
+async function seedCoupons(): Promise<void> {
+  console.log('Starting coupons seed...');
 
   // Three synthetic coupons with different business rules.
   const coupons = [
@@ -222,19 +235,20 @@ async function seedReviewsAndCoupons(): Promise<void> {
       create: fixture,
     });
   }
+}
 
+async function seedReviews(tx: Prisma.TransactionClient): Promise<void> {
   // Create 15 reviews across existing customers and products.
   for (let index = 0; index < 15; index++) {
     const username = `customer${(index % 5) + 1}`;
 
-    const user = await prisma.user.findUniqueOrThrow({
+    const user = await tx.user.findUniqueOrThrow({
       where: { username },
     });
 
-    const productId =
-      `70000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`;
+    const productId = fixtureUuid('70000000', index + 1);
 
-    await prisma.review.upsert({
+    await tx.review.upsert({
       where: {
         userId_productId: {
           userId: user.id,
@@ -251,7 +265,7 @@ async function seedReviewsAndCoupons(): Promise<void> {
     });
   }
 
-  console.log('Reviews and coupons seed completed: 15 reviews, 3 coupons.');
+  console.log('Reviews seed completed: 15 reviews.');
 }
 
 
@@ -469,7 +483,7 @@ async function main(): Promise<void> {
 
   await seedIdentity();
   await seedCatalog();
-  await seedReviewsAndCoupons();
+  await seedCoupons();
   await seedOrderHistory();
   await seedSiteSettings();
 

@@ -16,7 +16,7 @@ import {
 import { AdminAccessService } from './admin-access.service';
 import type { AdminActor } from './admin-access.service';
 import { AdminAuditAction, AdminAuditEntity } from './admin-audit.types';
-import { paginate } from './dto/pagination.dto';
+import { paginate } from '../../common/pagination';
 import type { ListUsersDto, UpdateBanDto } from './dto/users.dto';
 
 const userFields = {

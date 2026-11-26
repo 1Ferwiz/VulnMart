@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 
 import { AdminAuditAction, AdminAuditEntity } from '../admin-audit.types';
-import { PaginationDto } from './pagination.dto';
+import { PaginationDto } from '../../../common/pagination';
 
 const dateFormat =
   /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2}))?$/;

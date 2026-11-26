@@ -26,13 +26,25 @@ See the [account API contract](docs/module-a-api.md), the [integrated Module A i
 
 | Milestone | Status |
 |---|---|
-| Backend complete | Nine guarded admin endpoints and one public configuration endpoint on `feature/backend-admin` |
+| Backend merged | Nine guarded admin endpoints and one public configuration endpoint merged into `main` at `e45dd43` in PR #4 |
 | Backend independently verified | NestJS build, 55/55 unit tests, and 7/7 end-to-end tests passed, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. |
 | Frontend | Teammate implementation and API integration pending |
 | Assigned educational scenario | Teammate implementation and review pending |
 | Full module integration | Pending frontend, assigned scenario, and integrated review and testing |
 
 See the [Module B API contract](docs/module-b-api.md) and [Module B threat controls](docs/module-b-threat-controls.md).
+
+### Module C — Catalog
+
+| Milestone | Status |
+|---|---|
+| Backend complete | All 17 approved catalog routes on `feature/backend-catalog` |
+| Backend tested | NestJS build, 59 unit tests, and 15 end-to-end tests passed, including the Module B regression and database diagnostic |
+| Frontend and API integration | Pending teammate work |
+| Assigned educational scenarios | Pending teammate work and review |
+| Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
+
+The backend defines 39 versioned routes across Modules A–C and the additional database diagnostic at `/api/`. The catalog uses the existing 18 application tables and five migrations. See the [catalog API contract](docs/module-c-api.md) and [Module C threat controls](docs/module-c-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 
@@ -152,12 +164,12 @@ Review generated SQL for destructive changes before applying it. Normal Compose 
 |---|---|
 | A Accounts | Register, login/logout, email reset flow, change password, profile, avatar, account deletion |
 | B Administration | Three roles, dashboard counts, user listing and details, role changes, ban/unban, audit logs, and admin and public settings |
-| C Catalog | Seller product CRUD, categories, search/filter/sort/pagination, details and reviews |
+| C Catalog | Public browsing and reviews, seller-owned products, admin category and review operations, and maintenance enforcement |
 | D Commerce | Cart, checkout, coupons, orders/status, wallet transfers, CSV invoices |
 | E Files | Upload/download, CSV/JSON/XML import, export, URL fetch |
 | F API | Versioned JSON REST /api/v1, login, Swagger, legacy /api/v0 |
 
-Course targets: at least 30 endpoints, 10 application tables, 3 roles with seeded accounts, browser UI, one documented host port, automatic migrations and seed on docker compose up, both contributors visible, reproducible builds. Required Makefile targets: up, down, seed, sec-test. The database-table, 3-role fixture, and automatic-init requirements are met; other targets still require work.
+Course targets include at least 30 endpoints, at least 10 tables, three roles with seeded accounts, a browser UI, a documented application port, automatic migrations and seeding, both contributors visible, and reproducible builds. The current backend meets the endpoint, table, role, and automatic initialization targets. The account UI is integrated. Catalog and administration screens and the required Makefile targets `up`, `down`, `seed`, and `sec-test` remain pending.
 
 ## Security course workflow
 
@@ -167,8 +179,8 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ## Next tasks
 
-1. Continue backend work on Modules C–F. Apply `MaintenanceGuard` to designated catalog, commerce, and file routes when Modules C–E implement them.
-2. Implement the administration UI and integrate it using the [Module B API contract](docs/module-b-api.md).
+1. Continue backend work on Modules D–F. Apply the maintenance guard to designated commerce and file routes as they are added.
+2. Implement and integrate the administration and catalog UI using the [Module B API contract](docs/module-b-api.md) and [Module C API contract](docs/module-c-api.md).
 3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
 
@@ -182,14 +194,14 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ### Frontend teammate: start here
 
-Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the foundation and the integrated account milestone. Use the Module B branch to integrate the administration API before merge.
+Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the account milestone and Module B backend. The catalog contract applies to `feature/backend-catalog`.
 
-To start Module B frontend work before the backend branch is merged, run the following on a new checkout. After the backend merge, create the frontend branch from updated `main`.
+To start administration frontend work, create a branch from updated `main` as shown below. For catalog integration, run a checkout containing the Module C backend.
 
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
-git switch -c feature/frontend-admin origin/feature/backend-admin
+git switch -c feature/frontend-admin
 cd app/web
 npm ci
 npm run dev -- --host 127.0.0.1
@@ -230,7 +242,7 @@ git commit -m "feat(module): describe change"
 git push -u origin feature/your-task
 ```
 
-Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module B API contract](docs/module-b-api.md) also documents live Compose tests. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
+Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module C API contract](docs/module-c-api.md#verification) documents the isolated live Compose suites. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
 
 ## Definition of done
 

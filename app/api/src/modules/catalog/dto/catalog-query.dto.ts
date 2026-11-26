@@ -1,0 +1,79 @@
+import {
+  IsIn,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+
+import { PaginationDto } from '../../../common/pagination';
+
+const optional = ValidateIf((_dto, value: unknown) => value !== undefined);
+const priceFilterFormat = /^\d+(?:\.\d+)?$/;
+const productSort = ['createdAt', 'name', 'price', 'rating'] as const;
+const sellerSort = [...productSort, 'updatedAt', 'stock'] as const;
+
+class ProductListDto extends PaginationDto {
+  @optional
+  @IsString()
+  @MaxLength(254)
+  @Matches(/^[^\p{Cc}]*$/u)
+  search?: string;
+
+  @optional
+  @IsUUID()
+  categoryId?: string;
+
+  @optional
+  @IsIn(['true', 'false'])
+  inStock?: 'true' | 'false';
+
+  @IsIn(['asc', 'desc'])
+  sortOrder: 'asc' | 'desc' = 'desc';
+}
+
+export class ListProductsDto extends ProductListDto {
+  @optional
+  @IsUUID()
+  sellerId?: string;
+
+  @optional
+  @Matches(priceFilterFormat)
+  @MaxLength(32)
+  minPrice?: string;
+
+  @optional
+  @Matches(priceFilterFormat)
+  @MaxLength(32)
+  maxPrice?: string;
+
+  @optional
+  @Matches(/^(?:[1-4](?:\.\d+)?|5(?:\.0+)?)$/)
+  @MaxLength(32)
+  minRating?: string;
+
+  @IsIn(productSort)
+  sortBy: (typeof productSort)[number] = 'createdAt';
+}
+
+export class ListSellerProductsDto extends ProductListDto {
+  @optional
+  @IsIn(['ACTIVE', 'INACTIVE'])
+  status?: 'ACTIVE' | 'INACTIVE';
+
+  @IsIn(sellerSort)
+  sortBy: (typeof sellerSort)[number] = 'createdAt';
+}
+
+export class ListReviewsDto extends PaginationDto {
+  @optional
+  @IsIn(['1', '2', '3', '4', '5'])
+  rating?: string;
+
+  @IsIn(['createdAt', 'rating'])
+  sortBy: 'createdAt' | 'rating' = 'createdAt';
+
+  @IsIn(['asc', 'desc'])
+  sortOrder: 'asc' | 'desc' = 'desc';
+}

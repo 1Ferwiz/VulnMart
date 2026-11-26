@@ -1,8 +1,24 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
 export const activeAccount = { isBanned: false, deletedAt: null };
+
+export async function lockValidSession(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  sessionId: string,
+) {
+  const [session] = await tx.$queryRaw<{ expiresAt: Date }[]>`
+    SELECT "expiresAt" FROM "Session"
+    WHERE id = ${sessionId}::uuid AND "userId" = ${userId}::uuid
+      AND "revokedAt" IS NULL
+    FOR SHARE
+  `;
+  if (!session || session.expiresAt <= new Date()) {
+    throw new UnauthorizedException('Invalid or expired session');
+  }
+}
 
 export async function lockAdministratorChanges(tx: Prisma.TransactionClient) {
   // Acquire before locking account rows and checking the active-admin count.

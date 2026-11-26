@@ -35,9 +35,17 @@ Feature-based modules with shared reusable UI components.
 ## Shared backend features
 
 - `AuthModule` exports `SessionAuthGuard`, `RolesGuard` and `AuthOriginGuard`. Controllers authenticate first, then apply role metadata with `@Roles([Role.ADMIN])` or another explicit role list. Resource ownership remains a service-level check for feature modules.
-- `AdminModule` owns dashboard counts, user moderation, the Module B audit viewer, and editable settings. Mutations revalidate the actor inside the database transaction. Role changes, bans, profile role writes, and account deletion share an active-administrator lock and check. Account rows synchronize those operations with session issuance and password recovery.
+- `AdminModule` owns dashboard counts, user moderation, the shared administrative audit viewer, and editable settings. It exports transactional administrator authorization for catalog moderation. Role changes, bans, profile role writes, and account deletion share an active-administrator lock and check. Account rows synchronize those operations with session issuance and password recovery.
 - `AuditModule` exports `AuditService`. Pass the existing Prisma transaction to `record` when the audit event must commit with the associated write. Callers supply structured metadata and the actor, action, and entity identifiers.
-- `SettingsModule` exports `SettingsPolicyService` and `MaintenanceGuard` and serves public configuration. `AuthModule` consumes the registration policy in its account-creation transaction. Module B publishes the maintenance flag. HTTP enforcement is deferred until Modules C–E attach `@UseGuards(MaintenanceGuard)` to designated catalog, commerce, and file routes. Those guarded routes will return `503` during maintenance. Administration, authentication, account recovery, and public settings remain available.
+- `SettingsModule` exports `SettingsPolicyService` and `MaintenanceGuard` and serves public configuration. `AuthModule` consumes the registration policy in its account-creation transaction. Module C applies the maintenance guard to public catalog routes, seller operations, and customer review writes. Administration, authentication, account recovery, and public settings remain available. Modules D and E will attach the guard to their designated routes.
+
+## Catalog
+
+- `CatalogModule` provides public products, categories, and reviews, seller-owned product management, and admin category and review operations. Protected mutations derive the actor from the session and revalidate account role and session inside the transaction. Seller and review author IDs come from the session.
+- Public visibility requires both an active product and an active seller account with the seller role. PostgreSQL applies literal search, filters, ordering, and pagination. Rating filters compare total rating points against the requested minimum times review count, and sorting uses the high-precision database average. Response projections round the displayed rating and preserve monetary precision with two-decimal price strings.
+- Products are deactivated in place, retaining ownership, reviews, cart links, and historical order snapshots. Review creation and edits lock the seller and product while checking availability. Category writes use the existing administrator transaction lock for case-insensitive names. Row locks and the product foreign key protect concurrent category assignment and deletion.
+- Category mutations and review moderation write audit events in the same transaction. The shared admin viewer lists Module B and Module C events. Startup uses stable fixture product IDs to recognize an initialized catalog, so renamed categories and deleted reviews survive reseeding.
+- Module D will check availability and deduct stock at checkout. Module E will handle storage and retrieval for the local image references accepted by the catalog.
 
 ## Deployment
 - Frontend: Nginx container
@@ -52,7 +60,7 @@ The current Prisma schema and SQL migration history define 18 application tables
 
 ## Integration status
 
-Module B's backend is complete and independently verified in an isolated Docker stack with PostgreSQL and all nine seed users. The teammate still owns the administration UI, API integration, and the assigned educational scenario. Full module integration requires review and testing of those pieces. See the [API contract and test results](module-b-api.md).
+Module B's independently verified backend is merged into `main` at `e45dd43`. The Module C backend is implemented and verified on `feature/backend-catalog`. The teammate still owns the administration and catalog UI, API integration, and assigned educational scenarios. See the [Module B contract and independent results](module-b-api.md) and [Module C contract and verification](module-c-api.md).
 
 ## Security Lab
 The Phase 0 threat model identifies 20 security scenarios for the assignment.

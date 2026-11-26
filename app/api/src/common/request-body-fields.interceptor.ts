@@ -16,12 +16,12 @@ function checkBodyKeys(value: unknown) {
 }
 
 @Injectable()
-export class AdminBodyInterceptor implements NestInterceptor {
+export class RequestBodyFieldsInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     const request = context.switchToHttp().getRequest<Request>();
     const body: unknown = request.body;
     if (
-      request.method === 'PATCH' &&
+      ['POST', 'PATCH'].includes(request.method) &&
       body !== null &&
       typeof body === 'object'
     ) {
