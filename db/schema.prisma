@@ -42,6 +42,7 @@ model User {
   role              Role               @default(CUSTOMER)
   isBanned          Boolean            @default(false)
   avatarUrl         String?
+  avatar            UserAvatar?
   orders            Order[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -56,6 +57,12 @@ model User {
   products    Product[]
   reviews     Review[]
   cart        Cart?
+}
+
+model UserAvatar {
+  userId String @id @db.Uuid
+  bytes  Bytes
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Session {

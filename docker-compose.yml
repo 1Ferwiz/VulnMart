@@ -35,6 +35,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:-}
+      SMTP_HOST: mailpit
+      TRUST_REVERSE_PROXY: "true"
       DATABASE_URL: postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart
 
     depends_on:
@@ -42,10 +45,20 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
     expose:
       - "3000"
 
+    networks:
+      - vulnmart_network
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 100
     networks:
       - vulnmart_network
 

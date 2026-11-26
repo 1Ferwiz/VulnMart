@@ -39,6 +39,9 @@ describe('AuthService - Registration', () => {
         session: {
           updateMany: sessionUpdateMany,
         },
+        passwordResetToken: {
+          updateMany: jest.fn(),
+        },
       }),
     ),
     user: {
@@ -189,10 +192,13 @@ describe('AuthService - Registration', () => {
       });
 
       expect(result).toEqual({
-        id: loginUser.id,
-        username: loginUser.username,
-        email: loginUser.email,
-        role: Role.CUSTOMER,
+        user: {
+          id: loginUser.id,
+          username: loginUser.username,
+          email: loginUser.email,
+          role: Role.CUSTOMER,
+        },
+        passwordHash: loginUser.passwordHash,
       });
 
       expect(userFindFirst).toHaveBeenCalledWith({
@@ -247,7 +253,7 @@ describe('AuthService - Registration', () => {
         }),
       ).rejects.toThrow(UnauthorizedException);
 
-      expect(mockPasswordService.verify).not.toHaveBeenCalled();
+      expect(mockPasswordService.verify).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a banned account', async () => {

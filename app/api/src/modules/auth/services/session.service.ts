@@ -1,8 +1,9 @@
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
+import { lockActiveAccount } from '../account-state';
 
 export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 
@@ -14,7 +15,7 @@ export class SessionService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  async createSession(userId: string): Promise<{
+  async createSession(userId: string, verifiedPasswordHash: string): Promise<{
     token: string;
     expiresAt: Date;
   }> {
@@ -24,12 +25,12 @@ export class SessionService {
 
     const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
-    await this.prisma.session.create({
-      data: {
-        userId,
-        tokenHash,
-        expiresAt,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const user = await lockActiveAccount(tx, userId);
+      if (!user || user.passwordHash !== verifiedPasswordHash) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+      await tx.session.create({ data: { userId, tokenHash, expiresAt } });
     });
 
     return {
@@ -43,7 +44,22 @@ export class SessionService {
 
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
-      include: { user: true },
+      select: {
+        id: true,
+        revokedAt: true,
+        expiresAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            role: true,
+            avatarUrl: true,
+            isBanned: true,
+            deletedAt: true,
+          },
+        },
+      },
     });
 
     if (!session) {
@@ -69,6 +85,7 @@ export class SessionService {
         email: session.user.email,
         username: session.user.username,
         role: session.user.role,
+        avatarUrl: session.user.avatarUrl,
       },
     };
   }

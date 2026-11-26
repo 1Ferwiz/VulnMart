@@ -1,14 +1,15 @@
 
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  if (process.env.TRUST_REVERSE_PROXY === 'true') app.set('trust proxy', 1);
 
-  // Parse incoming cookies for future session authentication.
   app.use(cookieParser());
 
   // Reject unexpected fields and invalid request DTOs.
@@ -23,8 +24,6 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  // Keep the existing API prefix.
-  // Future Module A routes will use /api/v1/...
   app.setGlobalPrefix('api');
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');

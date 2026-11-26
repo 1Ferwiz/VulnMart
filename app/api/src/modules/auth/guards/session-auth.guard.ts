@@ -5,9 +5,9 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-//import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 
+import { sessionCookie } from '../auth-http';
 import { SessionService } from '../services/session.service';
 
 export interface AuthenticatedRequest extends Request {
@@ -18,6 +18,7 @@ export interface AuthenticatedRequest extends Request {
       email: string;
       username: string;
       role: string;
+      avatarUrl?: string | null;
     };
   };
 }
@@ -33,7 +34,7 @@ export class SessionAuthGuard implements CanActivate {
       .switchToHttp()
       .getRequest<AuthenticatedRequest>();
 
-    const token = request.cookies?.vm_session;
+    const token = request.cookies?.[sessionCookie];
 
     if (!token || typeof token !== 'string') {
       throw new UnauthorizedException('Authentication required');

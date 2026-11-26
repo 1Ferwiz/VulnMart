@@ -12,8 +12,15 @@ describe('SessionService', () => {
   const sessionCreate = jest.fn();
   const sessionFindUnique = jest.fn();
   const sessionUpdateMany = jest.fn();
+  const passwordHash = '$argon2id$mockhash';
 
   const mockPrisma = {
+    $transaction: jest.fn(async (callback) =>
+      callback({
+        $queryRaw: jest.fn().mockResolvedValue([{ passwordHash }]),
+        session: { create: sessionCreate },
+      }),
+    ),
     session: {
       create: sessionCreate,
       findUnique: sessionFindUnique,
@@ -35,6 +42,7 @@ describe('SessionService', () => {
       email: 'test@example.test',
       username: 'testuser',
       role: Role.CUSTOMER,
+      avatarUrl: null,
       isBanned: false,
       deletedAt: null,
     },
@@ -51,7 +59,7 @@ describe('SessionService', () => {
     const userId = activeSession.userId;
 
     const before = Date.now();
-    const result = await service.createSession(userId);
+    const result = await service.createSession(userId, passwordHash);
     const after = Date.now();
 
     expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -78,8 +86,8 @@ describe('SessionService', () => {
   });
 
   it('generates unique tokens for different sessions', async () => {
-    const first = await service.createSession(activeSession.userId);
-    const second = await service.createSession(activeSession.userId);
+    const first = await service.createSession(activeSession.userId, passwordHash);
+    const second = await service.createSession(activeSession.userId, passwordHash);
 
     expect(first.token).not.toBe(second.token);
   });
@@ -94,6 +102,7 @@ describe('SessionService', () => {
         email: activeSession.user.email,
         username: activeSession.user.username,
         role: Role.CUSTOMER,
+        avatarUrl: null,
       },
     });
 
@@ -103,7 +112,22 @@ describe('SessionService', () => {
           .update('test-token')
           .digest('hex'),
       },
-      include: { user: true },
+      select: {
+        id: true,
+        revokedAt: true,
+        expiresAt: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            role: true,
+            avatarUrl: true,
+            isBanned: true,
+            deletedAt: true,
+          },
+        },
+      },
     });
   });
 

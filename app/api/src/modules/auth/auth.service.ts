@@ -17,6 +17,11 @@ import { LoginDto } from './dto/login.dto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { PasswordService } from './services/password.service';
+import { invalidateResetTokens } from './account-state';
+
+// A valid Argon2id digest with the same parameters as PasswordService.hash.
+const unknownAccountHash =
+  '$argon2id$v=19$m=65536,t=3,p=4$ej4rU7I7fTK/y4w8H/zj7Q$zWq3Ik7hUzCOvOTbY7gvkJHOjWlMkq06UrRkaY1zwGk';
 
 export interface RegisteredUser {
   id: string;
@@ -93,16 +98,12 @@ export class AuthService {
       },
     });
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
     const passwordValid = await this.passwordService.verify(
-      user.passwordHash,
+      user?.passwordHash ?? unknownAccountHash,
       dto.password,
     );
 
-    if (!passwordValid) {
+    if (!user || !passwordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -111,10 +112,13 @@ export class AuthService {
     }
 
     return {
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      role: user.role,
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        role: user.role,
+      },
+      passwordHash: user.passwordHash,
     };
   }
 
@@ -177,13 +181,15 @@ export class AuthService {
         );
       }
 
+      const now = new Date();
+      await invalidateResetTokens(tx, userId, now);
       await tx.session.updateMany({
         where: {
           userId,
           revokedAt: null,
         },
         data: {
-          revokedAt: new Date(),
+          revokedAt: now,
         },
       });
     });

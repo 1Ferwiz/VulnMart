@@ -10,6 +10,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { SessionService, SESSION_DURATION_MS } from './services/session.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { sessionCookieOptions } from './auth-http';
 
 describe('AuthController - Login', () => {
   const loginDto = {
@@ -25,6 +26,7 @@ describe('AuthController - Login', () => {
   };
 
   const expiresAt = new Date('2026-11-26T12:00:00Z');
+  const passwordHash = '$argon2id$mockhash';
 
   const mockAuthService = {
     validateCredentials: jest.fn(),
@@ -50,7 +52,10 @@ describe('AuthController - Login', () => {
   beforeEach(() => {
     jest.resetAllMocks();
 
-    mockAuthService.validateCredentials.mockResolvedValue(publicUser);
+    mockAuthService.validateCredentials.mockResolvedValue({
+      user: publicUser,
+      passwordHash,
+    });
 
     mockAuthService.changePassword.mockResolvedValue(undefined);
 
@@ -70,7 +75,7 @@ describe('AuthController - Login', () => {
       .toHaveBeenCalledWith(loginDto);
 
     expect(mockSessionService.createSession)
-      .toHaveBeenCalledWith(publicUser.id);
+      .toHaveBeenCalledWith(publicUser.id, passwordHash);
 
     expect(result).toEqual({
       user: publicUser,
@@ -89,7 +94,7 @@ describe('AuthController - Login', () => {
       'synthetic-session-token',
       {
         httpOnly: true,
-        secure: false,
+        secure: sessionCookieOptions.secure,
         sameSite: 'lax',
         path: '/',
         maxAge: SESSION_DURATION_MS,
@@ -217,7 +222,7 @@ describe('AuthController - Login', () => {
         {
           path: '/',
           httpOnly: true,
-          secure: false,
+          secure: sessionCookieOptions.secure,
           sameSite: 'lax',
         },
       );
@@ -275,7 +280,7 @@ describe('AuthController - Login', () => {
         {
           path: '/',
           httpOnly: true,
-          secure: false,
+          secure: sessionCookieOptions.secure,
           sameSite: 'lax',
         },
       );
@@ -339,7 +344,7 @@ describe('AuthController - Login', () => {
         {
           path: '/',
           httpOnly: true,
-          secure: false,
+          secure: sessionCookieOptions.secure,
           sameSite: 'lax',
         },
       );

@@ -13,8 +13,11 @@ import {
 } from '@nestjs/common';
 
 import type { Response } from 'express';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthService, RegisteredUser } from './auth.service';
+import { safeReturnPath, sessionCookie, sessionCookieOptions } from './auth-http';
+import { AuthOriginGuard } from './guards/auth-origin.guard';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -31,6 +34,7 @@ import type { AuthenticatedRequest } from './guards/session-auth.guard';
 
 
 @Controller('v1/auth')
+@UseGuards(AuthOriginGuard)
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -38,6 +42,8 @@ export class AuthController {
   ) { }
 
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body() dto: RegisterDto,
@@ -46,26 +52,24 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const user = await this.authService.validateCredentials(dto);
+    const { user, passwordHash } = await this.authService.validateCredentials(dto);
+    const session = await this.sessionService.createSession(user.id, passwordHash);
 
-    const session = await this.sessionService.createSession(user.id);
-
-    response.cookie('vm_session', session.token, {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
+    response.cookie(sessionCookie, session.token, {
+      ...sessionCookieOptions,
       maxAge: SESSION_DURATION_MS,
     });
 
     return {
       user,
       expiresAt: session.expiresAt,
+      ...(typeof dto.returnTo === 'string' ? { returnTo: safeReturnPath(dto.returnTo) } : {}),
     };
   }
 
@@ -87,16 +91,11 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    const token = request.cookies.vm_session as string;
+    const token = request.cookies[sessionCookie] as string;
 
     await this.sessionService.revokeSession(token);
 
-    response.clearCookie('vm_session', {
-      path: '/',
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-    });
+    response.clearCookie(sessionCookie, sessionCookieOptions);
   }
 
 
@@ -111,17 +110,12 @@ export class AuthController {
 
     await this.sessionService.revokeAllSessions(userId);
 
-    response.clearCookie('vm_session', {
-      path: '/',
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-    });
+    response.clearCookie(sessionCookie, sessionCookieOptions);
   }
 
 
   @Post('change-password')
-  @UseGuards(SessionAuthGuard)
+  @UseGuards(SessionAuthGuard, ThrottlerGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @Req() request: AuthenticatedRequest,
@@ -132,12 +126,7 @@ export class AuthController {
 
     await this.authService.changePassword(userId, dto);
 
-    response.clearCookie('vm_session', {
-      path: '/',
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-    });
+    response.clearCookie(sessionCookie, sessionCookieOptions);
   }
 
 
