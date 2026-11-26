@@ -37,12 +37,14 @@ Feature-based modules with shared reusable UI components.
 - Backend: NestJS container
 - Database: PostgreSQL container
 - Session state: Server-side persistent storage
+- Account avatars: Bounded, normalized image bytes in PostgreSQL. The user row and image update in one transaction.
+- Password reset mail: Mailpit in the Docker network for the local lab
 - Public application port: 3000
 - Database accessible only within Docker network
 
 ## Security Lab
-The vulnerable version intentionally contains 20 documented
-security weaknesses required by the assignment.
+The Phase 0 threat model identifies 20 security scenarios for the assignment.
+The [Module A threat controls](module-a-threat-controls.md) describe the current account implementation.
 
 Each vulnerability must have a distinct root cause, a reference
 in VULNS.md, and a reproducible security test.
