@@ -15,6 +15,7 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { SettingsPolicyService } from '../settings/settings-policy.service';
 import { RegisterDto } from './dto/register.dto';
 import { PasswordService } from './services/password.service';
 import { invalidateResetTokens } from './account-state';
@@ -36,6 +37,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
+    private readonly settingsPolicy: SettingsPolicyService,
   ) { }
 
   async register(dto: RegisterDto): Promise<RegisteredUser> {
@@ -46,6 +48,7 @@ export class AuthService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await this.settingsPolicy.assertRegistrationEnabled(tx);
         const user = await tx.user.create({
           data: {
             email,

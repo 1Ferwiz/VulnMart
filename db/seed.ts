@@ -150,10 +150,7 @@ async function seedCatalog(): Promise<void> {
       where: { username },
     });
 
-    if (seller.role !== Role.SELLER) {
-      throw new Error(`${username} is not a seller`);
-    }
-
+    // Fixture ownership is tied to the account, even after a role change.
     sellerIds.set(username, seller.id);
   }
 
@@ -335,10 +332,6 @@ async function seedOrderHistory(): Promise<void> {
       const customer = await tx.user.findUniqueOrThrow({
         where: { username: fixture.customer },
       });
-
-      if (customer.role !== Role.CUSTOMER) {
-        throw new Error(`${fixture.customer} is not a customer`);
-      }
 
       const orderItems: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = [];
 

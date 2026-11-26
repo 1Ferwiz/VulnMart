@@ -10,7 +10,7 @@ Completed and merged into main. Four migrations, 17 application tables, 13 custo
 
 ### Module A — Accounts and Authentication
 
-Implemented on `feature/backend-auth`:
+Backend, account UI, and assigned educational scenarios were integrated and merged into `main` at `1b1b803`. The integrated milestone includes the following features.
 
 - Customer registration with transactional wallet and cart creation.
 - Username/email login with Argon2id credential verification.
@@ -20,7 +20,19 @@ Implemented on `feature/backend-auth`:
 - Forgot password with Docker-internal Mailpit delivery, single-use reset tokens and transactional credential reset.
 - Profile editing, authenticated avatar upload and retrieval, and password-confirmed soft account deletion.
 
-See the [frontend API contract](docs/module-a-api.md) and [Module A Phase 0 threat controls](docs/module-a-threat-controls.md). The React account screens remain a frontend integration task.
+See the [account API contract](docs/module-a-api.md), the [integrated Module A implementation summary](docs/module-a-implementation.md), and the [Module A Phase 0 controls](docs/module-a-threat-controls.md).
+
+### Module B — Roles and Administration
+
+| Milestone | Status |
+|---|---|
+| Backend implemented | Nine guarded admin endpoints and the public configuration endpoint on `feature/backend-admin` |
+| Backend tested | NestJS build, unit suite, and isolated Nginx/PostgreSQL end-to-end checks passed |
+| Frontend | Pending administration screens and API integration |
+| Educational scenario integration | Pending teammate work and review |
+| Fully integrated | Pending frontend, scenario review, testing, and merge |
+
+See the [Module B API contract](docs/module-b-api.md) and [Module B threat controls](docs/module-b-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 
@@ -46,7 +58,7 @@ docker compose logs --tail=80 migrate
 
 The one-off `migrate` service should show `Exited (0)`. The `db`, `mailpit`, `api`, and `web` services should be running. Compose applies migrations and seeds a fresh database automatically.
 
-Open http://localhost:3000/ for the frontend scaffold. Check the API:
+Open http://localhost:3000/ for the storefront and account UI. Check the API using the following command.
 
 ```powershell
 Invoke-RestMethod http://localhost:3000/api/
@@ -151,13 +163,13 @@ Course targets: at least 30 endpoints, 10 application tables, 3 roles with seede
 
 Phase 0: threat model and selection of 8 required and 12 elective scenarios. Selection is complete in the team threat model; export and controlled manifest handling remain pending. Phase 1: implement working lab, document and verify each selected scenario independently, then tag v1-vulnerable. Phase 2: authorized black-box/SAST assessment and evidence/report. Phase 3: remediate, regression test, tag v2-patched. Phase 4: competition under course rules.
 
-Preserve the agreed selection IDs: R1–R8; E1, E8, E11, E16, E20, E29, E31, E32, E36, E37, E42, E43. Consult the team threat model for the authoritative descriptions. The current account implementation uses the [documented Module A controls](docs/module-a-threat-controls.md). Run local checks with synthetic fixtures and follow the course rules for evidence and manifest access.
+Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E32, E36, E37, E42, E43. Consult the team threat model for the authoritative descriptions. Run local checks with synthetic fixtures and follow the course rules for evidence and manifest access.
 
 ## Next tasks
 
-1. Backend: continue with modules B–F and review outstanding verification and course requirements.
-2. Frontend: build the React foundation and connect the account screens using the [Module A API contract](docs/module-a-api.md).
-3. Add functional and security tests, evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export and controlled manifest.
+1. Continue backend work on Modules C–F and apply the maintenance policy to designated marketplace routes as they are added.
+2. Implement the administration UI and integrate it using the [Module B API contract](docs/module-b-api.md).
+3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
 
 ## Agreed team ownership
@@ -170,7 +182,7 @@ Preserve the agreed selection IDs: R1–R8; E1, E8, E11, E16, E20, E29, E31, E32
 
 ### Frontend teammate: start here
 
-**Prerequisites:** accept the private collaborator invitation, install Git and Node.js 24 LTS; use VS Code if preferred. Docker Desktop is needed for full-stack integration but **not** for initial frontend-only work. The backend foundation PR has merged into `main`; the authentication feature branch is not yet merged.
+Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the foundation and the integrated account milestone. Use the Module B branch to integrate the administration API before merge.
 
 On a new computer, run:
 
@@ -187,12 +199,12 @@ npm run dev -- --host 127.0.0.1
 
 If the repository is already cloned, start in the repository root and omit the `git clone` / `cd VulnMart` lines. Work primarily in `app/web/`; backend code and the Prisma database belong to the backend owner. You **can start the React UI without Docker or completed APIs**, using separate synthetic mock fixtures.
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). This is a development server, **not** the release URL. The current `vite.config.ts` has no API proxy; do not assume `/api` works on port 5173. Use mock responses initially. For later live integration, coordinate a localhost-only Vite proxy to the running Nginx stack (`127.0.0.1:3000`) and use relative `/api/...` paths. The Docker-served app uses `http://127.0.0.1:3000`.
+Open the Vite development URL printed in the terminal (normally `http://127.0.0.1:5173`). Its `/api` proxy targets the running localhost Nginx stack at `127.0.0.1:3000`. Use relative `/api/...` paths for both Vite and the Docker-served app.
 
-Frontend deliverables (all planned):
+### Frontend deliverables
 
-- Foundation: responsive layout, navigation, route structure, reusable form/table/card components, typed API client, loading and error handling.
-- A: registration, login/logout, password reset/change, profile edit, avatar, account deletion.
+- The shared layout, routes, UI components, and typed API client merged with Module A. Extend them as new modules are integrated.
+- Module A includes integrated registration, login/logout, password reset and change, profile editing, avatar, and account deletion screens.
 - B: admin dashboard, users, role management, ban/unban, audit records and settings.
 - C: product listing, search/filter/sort/pagination, detail/reviews and seller CRUD forms.
 - D: cart, checkout/coupon UI, order list/details/status, wallet and transfer forms, invoice download.
@@ -220,7 +232,7 @@ git commit -m "feat(module): describe change"
 git push -u origin feature/your-task
 ```
 
-Run API tests from app/api after npm ci with `npm test -- --runInBand`; run frontend build from app/web after npm ci with `npm run build`. Existing scaffold tests may need updating to match the asynchronous diagnostic service. Do not claim tests pass without running them. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
+Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module B API contract](docs/module-b-api.md) also documents live Compose tests. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
 
 ## Definition of done
 
