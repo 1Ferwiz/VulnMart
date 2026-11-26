@@ -28,8 +28,14 @@ import type { AuthenticatedRequest } from './guards/session-auth.guard';
 import { AvatarService, avatarUploadLimit } from './services/avatar.service';
 import { ProfileService } from './services/profile.service';
 
+// [VULN:R4] (T07) The cross-site request-origin guard is no longer applied at the
+// controller level. It is re-added per-method to delete and avatar below, but the
+// profile update (PATCH /me) is left without it, so a state-changing request forged by
+// an attacker-controlled page is accepted on the victim's session (CSRF). Combined
+// with R6 (relaxed cookie flags) this forms the documented R2→R4 chain. Phase 3
+// restores AuthOriginGuard on the update route.
 @Controller('v1/auth/me')
-@UseGuards(AuthOriginGuard, SessionAuthGuard)
+@UseGuards(SessionAuthGuard)
 export class AccountController {
   constructor(
     private readonly profile: ProfileService,
@@ -46,7 +52,7 @@ export class AccountController {
   }
 
   @Delete()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthOriginGuard, ThrottlerGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @Req() request: AuthenticatedRequest,
@@ -58,7 +64,7 @@ export class AccountController {
   }
 
   @Put('avatar')
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthOriginGuard, ThrottlerGuard)
   @UseInterceptors(
     FileInterceptor('avatar', {
       limits: { fileSize: avatarUploadLimit + 1, files: 1, fields: 0 },

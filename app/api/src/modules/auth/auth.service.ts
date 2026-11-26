@@ -98,13 +98,22 @@ export class AuthService {
       },
     });
 
+    // [VULN:E16] (T09) Username/email enumeration. A missing account and a wrong
+    // password now return distinct messages, and the dummy-hash verification for the
+    // unknown-account case is skipped, so response content (and timing) reveals whether
+    // an identifier exists. Phase 3 restores the single constant-time 'Invalid
+    // credentials' path using unknownAccountHash.
+    if (!user) {
+      throw new UnauthorizedException('No account found with that username or email');
+    }
+
     const passwordValid = await this.passwordService.verify(
-      user?.passwordHash ?? unknownAccountHash,
+      user.passwordHash,
       dto.password,
     );
 
-    if (!user || !passwordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+    if (!passwordValid) {
+      throw new UnauthorizedException('Incorrect password');
     }
 
     if (user.isBanned || user.deletedAt !== null) {

@@ -35,7 +35,7 @@ export class PasswordResetService {
     private readonly mail: ResetMailService,
   ) {}
 
-  requestReset(email: string): void {
+  requestReset(email: string, host?: string): void {
     if (this.pending.has(email)) return;
     if (this.pending.size >= maxPendingRequests) {
       throw new ServiceUnavailableException(
@@ -46,7 +46,7 @@ export class PasswordResetService {
     // Complete HTTP handling independently of account lookup and SMTP delivery.
     this.pending.add(email);
     setImmediate(() => {
-      void this.issueAndSend(email)
+      void this.issueAndSend(email, host)
         .catch(() =>
           this.logger.warn('A password reset email could not be issued'),
         )
@@ -54,7 +54,7 @@ export class PasswordResetService {
     });
   }
 
-  private async issueAndSend(email: string): Promise<void> {
+  private async issueAndSend(email: string, host?: string): Promise<void> {
     const account = await this.prisma.user.findUnique({
       where: { email, ...activeAccount },
       select: { id: true, passwordHash: true },
@@ -92,7 +92,12 @@ export class PasswordResetService {
     });
     if (!ticket) return;
 
-    const url = new URL('/reset-password', publicOrigin);
+    // [VULN:E20] (T09) The reset link host is taken from the request Host header when
+    // present, so an attacker who sends `Host: evil.example` during forgot-password
+    // receives a poisoned link; if the victim opens it, the single-use token reaches
+    // the attacker's server. Phase 3 builds the link only from publicOrigin.
+    const base = host ? `http://${host}` : publicOrigin;
+    const url = new URL('/reset-password', base);
     url.hash = new URLSearchParams({ token }).toString();
 
     try {

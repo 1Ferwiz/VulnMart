@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Headers,
   HttpCode,
   HttpStatus,
   Post,
@@ -22,8 +23,13 @@ export class PasswordResetController {
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  requestReset(@Body() dto: ForgotPasswordDto) {
-    this.passwords.requestReset(dto.email);
+  requestReset(
+    @Body() dto: ForgotPasswordDto,
+    // [VULN:E20] (T09) The attacker-controlled Host header is forwarded into the reset
+    // link builder. Phase 3 drops this and uses only the configured publicOrigin.
+    @Headers('host') host?: string,
+  ) {
+    this.passwords.requestReset(dto.email, host);
     return {
       message: 'If the account is eligible, a reset email will be sent.',
     };

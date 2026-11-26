@@ -19,6 +19,13 @@ export interface AuthenticatedRequest extends Request {
       username: string;
       role: string;
       avatarUrl?: string | null;
+      // [VULN:R8] (T11) Sensitive fields carried on the authenticated request and
+      // leaked by GET /me. Phase 3 removes these from the session projection.
+      passwordHash?: string;
+      isBanned?: boolean;
+      deletedAt?: Date | null;
+      createdAt?: Date;
+      updatedAt?: Date;
     };
   };
 }

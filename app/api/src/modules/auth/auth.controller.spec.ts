@@ -89,14 +89,12 @@ describe('AuthController - Login', () => {
       mockResponse as unknown as Response,
     );
 
+    // Assert against the live cookie options so R6's relaxed flags are reflected here.
     expect(mockResponse.cookie).toHaveBeenCalledWith(
       'vm_session',
       'synthetic-session-token',
       {
-        httpOnly: true,
-        secure: sessionCookieOptions.secure,
-        sameSite: 'lax',
-        path: '/',
+        ...sessionCookieOptions,
         maxAge: SESSION_DURATION_MS,
       },
     );
@@ -201,14 +199,16 @@ describe('AuthController - Login', () => {
       },
     } as AuthenticatedRequest;
 
-    it('revokes the current session', async () => {
+    // [VULN:R6] (T04) In the v1-vulnerable build logout does NOT revoke the server-side
+    // session; it only clears the browser cookie. Phase 3 restores revocation and this
+    // test should assert revokeSession was called with the token.
+    it('does not revoke the server-side session (v1-vulnerable)', async () => {
       await controller.logout(
         authenticatedRequest,
         mockResponse as unknown as Response,
       );
 
-      expect(mockSessionService.revokeSession)
-        .toHaveBeenCalledWith(testToken);
+      expect(mockSessionService.revokeSession).not.toHaveBeenCalled();
     });
 
     it('clears the session cookie', async () => {
@@ -219,28 +219,8 @@ describe('AuthController - Login', () => {
 
       expect(mockResponse.clearCookie).toHaveBeenCalledWith(
         'vm_session',
-        {
-          path: '/',
-          httpOnly: true,
-          secure: sessionCookieOptions.secure,
-          sameSite: 'lax',
-        },
+        sessionCookieOptions,
       );
-    });
-
-    it('does not clear the cookie if revocation fails', async () => {
-      mockSessionService.revokeSession.mockRejectedValue(
-        new Error('Database unavailable'),
-      );
-
-      await expect(
-        controller.logout(
-          authenticatedRequest,
-          mockResponse as unknown as Response,
-        ),
-      ).rejects.toThrow('Database unavailable');
-
-      expect(mockResponse.clearCookie).not.toHaveBeenCalled();
     });
   });
 
@@ -277,12 +257,7 @@ describe('AuthController - Login', () => {
 
       expect(mockResponse.clearCookie).toHaveBeenCalledWith(
         'vm_session',
-        {
-          path: '/',
-          httpOnly: true,
-          secure: sessionCookieOptions.secure,
-          sameSite: 'lax',
-        },
+        sessionCookieOptions,
       );
     });
 
@@ -341,12 +316,7 @@ describe('AuthController - Login', () => {
 
       expect(mockResponse.clearCookie).toHaveBeenCalledWith(
         'vm_session',
-        {
-          path: '/',
-          httpOnly: true,
-          secure: sessionCookieOptions.secure,
-          sameSite: 'lax',
-        },
+        sessionCookieOptions,
       );
 
       expect(

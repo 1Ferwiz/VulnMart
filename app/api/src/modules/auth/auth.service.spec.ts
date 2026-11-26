@@ -243,6 +243,9 @@ describe('AuthService - Registration', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
 
+    // [VULN:E16] (T09) The v1-vulnerable build short-circuits on an unknown account and
+    // skips the dummy-hash verification, so verify is NOT called. Phase 3 restores the
+    // constant-time path and this should assert verify was called exactly once.
     it('rejects a nonexistent account', async () => {
       userFindFirst.mockResolvedValue(null);
 
@@ -253,7 +256,7 @@ describe('AuthService - Registration', () => {
         }),
       ).rejects.toThrow(UnauthorizedException);
 
-      expect(mockPasswordService.verify).toHaveBeenCalledTimes(1);
+      expect(mockPasswordService.verify).toHaveBeenCalledTimes(0);
     });
 
     it('rejects a banned account', async () => {
