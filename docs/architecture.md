@@ -55,7 +55,7 @@ The seed takes a PostgreSQL transaction-level advisory lock before checking the 
 
 `TransactionsModule` reuses the shared authorization, audit, pagination, and maintenance components. Cart mutations derive ownership from the session and lock the cart row. Checkout takes that same cart lock, validates seller and product state, and locks inventory rows in ID order before the coupon and wallet rows. The order, stock, funds, ledger, redemption, and cart updates commit together. Wallet transfers lock active parties and then wallet rows in stable ID order. Retryable database conflicts retry the complete transaction.
 
-Checkout and wallet operations calculate amounts with Prisma Decimal and enforce database precision. Orders keep historical item names and prices. Paid status changes commit with an administrative audit record. Invoice responses use the stored order snapshots and are generated in memory. The existing seed preserves wallets, cart items, stock, coupon usage, and orders.
+Checkout and wallet operations calculate amounts with Prisma Decimal and enforce database precision. Orders keep historical item names and prices. Paid status changes commit with an administrative audit record. Invoice responses use the stored order snapshots and are generated in memory. Module D uses the existing schema and seed. The seed creates fresh wallets with zero balance and preserves existing balances, ledger entries, carts, stock, coupon usage, and orders. The standalone demo CLI funds eligible synthetic wallets on explicit opt-in by committing a balance increment and ledger credit together. See the [development funding instructions](module-d-api.md#development-demo-funding).
 
 ## Deployment
 - Frontend: Nginx container
@@ -70,7 +70,7 @@ The current Prisma schema and SQL migration history define 18 application tables
 
 ## Integration status
 
-Module B's independently verified backend is merged into `main` at `e45dd43`. Module C's backend passed 74 automated tests during independent verification of `56d1519` and merged into `main` at `1ff2381` through PR #5. Module D adds 10 backend routes on `feature/backend-transactions`. Across Modules A–D there are 49 versioned routes and one database diagnostic. The teammate still owns the administration, catalog, and transactions UI, API integration, and assigned educational scenarios. See the [Module B independent results](module-b-api.md#independent-local-verification), [Module C verification](module-c-api.md#verification), and [Module D verification](module-d-api.md#verification).
+Module B's independently verified backend is merged into `main` at `e45dd43`. Module C's backend passed 74 automated tests during independent verification of `56d1519` and merged into `main` at `1ff2381` through PR #5. Module D's 10 backend routes passed independent verification at `dd2697d` on `feature/backend-transactions`, with 85 automated tests passing. Across Modules A–D there are 49 versioned routes and one database diagnostic. The teammate still owns the administration, catalog, and transactions UI, API integration, and assigned educational scenarios. See the [Module B independent results](module-b-api.md#independent-local-verification), [Module C verification](module-c-api.md#verification), and [Module D verification](module-d-api.md#verification).
 
 ## Security Lab
 The Phase 0 threat model identifies 20 security scenarios for the assignment.

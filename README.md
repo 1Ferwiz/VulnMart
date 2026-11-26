@@ -51,12 +51,12 @@ See the [catalog API contract](docs/module-c-api.md), [independent verification 
 | Milestone | Status |
 |---|---|
 | Backend complete | All 10 approved transaction routes on `feature/backend-transactions` |
-| Implementation-time verification | NestJS build, 62 unit tests, and 23 end-to-end tests passed. The end-to-end run includes eight Module D tests, 14 Module B and C regressions, and the database diagnostic. |
+| Independently verified | At `dd2697d`, the NestJS build and all 85 automated tests passed with zero failures or skips. All three isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
 | Frontend and API integration | Pending teammate work |
 | Assigned educational scenarios | Pending teammate work and review |
 | Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
 
-The backend defines 50 routes across Modules A–D, including the database diagnostic at `/api/`. The database has 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. See the [transactions API and verification record](docs/module-d-api.md) and [Module D threat controls](docs/module-d-threat-controls.md).
+The backend defines 50 routes across Modules A–D, including the database diagnostic at `/api/`. Module D uses the existing 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. Fresh fixture wallets start at zero. An opt-in development CLI can fund the two eligible demo wallets. See the [transactions API and verification record](docs/module-d-api.md), [demo funding instructions](docs/module-d-api.md#development-demo-funding), and [Module D threat controls](docs/module-d-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 

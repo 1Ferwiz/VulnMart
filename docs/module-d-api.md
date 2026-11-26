@@ -1,6 +1,6 @@
 # Module D transactions API
 
-Module D implements carts, checkout with the internal wallet, coupons, order history and fulfillment, wallet transfers, and CSV invoices. The backend is complete on `feature/backend-transactions`. The frontend and assigned educational scenarios are pending teammate work. Response examples use illustrative IDs and values.
+Module D implements carts, checkout with the internal wallet, coupons, order history and fulfillment, wallet transfers, and CSV invoices. The backend is complete and independently verified at `dd2697d` on `feature/backend-transactions`. The frontend and assigned educational scenarios are pending teammate work. Response examples use illustrative IDs and values.
 
 ## Routes and access
 
@@ -23,7 +23,7 @@ IDs in routes are UUIDs. Sessions determine cart, order, and wallet ownership. O
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid UUID, JSON body, allowed field, query parameter, or amount format |
+| 400 | Invalid UUID, malformed JSON, missing or unexpected body field, invalid query parameter, or invalid transfer amount |
 | 401 | Missing or invalid session, or acting account is unavailable |
 | 403 | Wrong role or disallowed request origin |
 | 404 | Missing cart, product, wallet, recipient, or order, or the order belongs to another user |
@@ -60,7 +60,7 @@ DELETE is idempotent for a valid product UUID, including an unavailable product 
 
 ## Checkout
 
-Send `{}` for no coupon or `{"couponCode":"WELCOME10"}` to apply one. A supplied code is trimmed and uppercased, then validated as 1–64 letters, digits, underscores, or hyphens. The server derives stock, prices, totals, payment state, wallet, and order owner from current data.
+Send `{}` for no coupon or `{"couponCode":"WELCOME10"}` to apply one. A supplied code must be a string. It is trimmed and uppercased, then validated as 1–64 ASCII letters, digits, underscores, or hyphens. The server derives stock, prices, totals, payment state, wallet, and order owner from current data.
 
 Checkout locks and revalidates the customer, cart, relevant seller and stock rows, any coupon, and the buyer's wallet. It commits the paid order and snapshots, stock deductions, wallet debit, coupon usage and redemption, and cart clearing together. A second concurrent checkout of the same cart must wait, then encounters an empty cart if the first succeeds. The full undiscounted subtotal must fit `Decimal(12,2)` (maximum `9999999999.99`).
 
@@ -68,7 +68,7 @@ A coupon must exist, be active, be unexpired, and have remaining global uses. Pe
 
 ## Orders and fulfillment
 
-`GET /api/v1/orders` and wallet history accept `page` (default 1, up to 9007199254740991) and `limit` (default 20, maximum 100). Lists are newest first by `createdAt`, with `id` descending as a tie-breaker. The response envelope is `{ data, pagination: { page, limit, total, totalPages } }`. Empty or out-of-range pages have empty `data`.
+`GET /api/v1/orders` and wallet history accept decimal integers for `page` (1–9007199254740991, default 1) and `limit` (1–100, default 20). Lists are newest first by `createdAt`, with `id` descending as a tie-breaker. The response envelope is `{ data, pagination: { page, limit, total, totalPages } }`. Empty or out-of-range pages have empty `data`.
 
 Checkout and order detail return this object. The order list and admin status update return summaries with the same top-level fields except `items` and `coupon`.
 
@@ -97,7 +97,7 @@ Checkout and order detail return this object. The order list and admin status up
 
 Names, prices, quantities, and line totals come from the order snapshots. Orders without a redemption return `coupon: null`. Orders without a recorded payment date return `paidAt: null`. Missing or unowned orders return 404 for both detail and invoice.
 
-An administrator sends `{"status":"PROCESSING"}` to the status endpoint with a known order UUID. The paid lifecycle is `PAID → PROCESSING → SHIPPED → DELIVERED`. Each effective update advances one step and requires a recorded payment date. An identical status is a successful no-op. Other transitions return 409. Unknown status values return 400. Seeded `PENDING` and `CANCELLED` rows remain readable. The status endpoint and shared audit viewer do not grant order-detail or invoice access to non-owners. There is no admin order-list route.
+An administrator sends `{"status":"PROCESSING"}` to the status endpoint with a known order UUID. The paid lifecycle is `PAID → PROCESSING → SHIPPED → DELIVERED`. Each effective update advances one step and requires a recorded payment date. An identical status is a successful no-op. Other transitions return 409. Unknown status values return 400. Existing `PENDING` and `CANCELLED` orders remain readable to their owners. Order detail and invoice access remain owner-only. There is no admin order-list route.
 
 Effective changes record `ADMIN_ORDER_STATUS_CHANGED` on entity `ORDER` with `previousStatus` and `newStatus` in the same transaction as the update. See the [shared audit API](module-b-api.md#audit-history).
 
@@ -134,6 +134,20 @@ A successful transfer commits both balances and two ledger entries sharing one r
 
 There are no deposit or withdrawal endpoints. Fresh seed wallets start at zero. Integration tests fund only isolated synthetic accounts.
 
+### Development demo funding
+
+Use `db/fund-demo-wallets.cjs` only on an authorized synthetic development database. From the repository root on the host, with the local Compose database running and the Prisma client generated in `app/api`, run:
+
+```powershell
+$env:VULNMART_DEMO_DATABASE_URL = 'postgresql://vulnmart:vulnmart_dev_only@127.0.0.1:5433/vulnmart'
+$env:VULNMART_FUND_DEMO_WALLETS = '1'
+node db/fund-demo-wallets.cjs
+```
+
+The CLI requires explicit opt-in, the VulnMart development database and credentials, and an explicit port at `127.0.0.1`. It refuses production mode and URL query overrides. It matches only active `CUSTOMER` fixtures `customer1` and `customer2` by exact username and `@vulnmart.test` email. It locks each wallet before checking for zero balance and an empty ledger, then commits an EGP `1000.00` increment and one matching `CREDIT` entry with a reference UUID. A nonzero balance or any ledger history causes a skip, including wallets that have spent their grant back to zero. Run the CLI manually, separately from startup and routine seeding.
+
+Verification on two fresh isolated Compose databases passed. The first run credited only the two eligible wallets. A second run and a standard reseed preserved both balances and credit records exactly. A separate run preserved an existing EGP `37.25` balance and the credit and debit history of a zero-balance wallet. An injected ledger-insert failure rolled back the wallet increment. The opt-in, production-mode, and database URL checks also passed.
+
 ## CSV invoice
 
 The owner endpoint responds with `Content-Type: text/csv; charset=utf-8` and `Content-Disposition: attachment; filename="invoice-<order-id>.csv"`. The export is generated from stored order data in memory and contains no customer contact details. There is one row per item with the order's date, current status, and totals repeated. An order with zero items gets a row with blank item fields.
@@ -147,6 +161,27 @@ Columns are `order_id,order_date,order_status,product_name,quantity,unit_price,l
 
 ## Verification
 
+### Independent local run at `dd2697d`
+
+The run used `feature/backend-transactions` at `dd2697d`, based on `main` at `1ff2381`. The feature branch matched its remote. The implementation diff had no whitespace errors, and the checkout had no unexpected tracked changes.
+
+| Check | Independent result |
+|---|---|
+| NestJS build | Passed |
+| Unit tests | 62/62 across eight suites in 2.824 seconds |
+| End-to-end tests | 23/23 across four suites in 8.172 seconds. Module D 8/8, Module C 8/8, Module B 6/6, diagnostic 1/1. |
+| Automated total | 85/85 passed, zero failures or skips |
+| Isolated Docker startup | All three projects started, with healthy PostgreSQL instances. Each migration and seed container exited 0, and each diagnostic returned nine users. |
+
+### Independent follow-up verification
+
+| Check | Independent result |
+|---|---|
+| Seed integrity and preservation | Fixture integrity passed. All four preservation checks passed and restored the original values. |
+| Isolated Compose cleanup | All three verification environments were stopped and their database volumes retained. |
+| Normal Compose startup | Startup succeeded with healthy PostgreSQL and Mailpit services. The migration and seed container exited 0. The existing database retained 13 users. |
+| Local API smoke check | Public settings returned the expected VulnMart branding, EGP, enabled registration, and disabled maintenance. The public listing returned the expected product data and reported 20 total products. |
+
 ### Implementation-time results
 
 | Check | Result |
@@ -159,9 +194,13 @@ Columns are `order_id,order_date,order_status,product_name,quantity,unit_price,l
 | Normal Compose startup | PostgreSQL and Mailpit healthy, migration and seed service exited 0, diagnostic returned 13 users on the existing volume. Catalog and public settings returned 200, and anonymous cart, order list, and wallet requests returned 401. |
 | Database counts | 18 application tables, five applied migrations, and 14 custom checks |
 
-The combined end-to-end run includes eight Module D tests, six Module B and eight Module C regressions, and one database diagnostic. The existing 74 tests all passed. The three added unit tests cover Decimal rounding, precision, and CSV output. Independent Module D verification is pending.
+The implementation-time end-to-end run included eight Module D tests, six Module B and eight Module C regressions, and one database diagnostic. The existing 74 tests all passed. The three added unit tests cover Decimal rounding, precision, and CSV output.
 
-On the isolated Module D stack, a checkout with `SAVE100` produced a `249.00` paid order. After container recreation and automatic reseeding, both wallet balances, both transfer entries and the checkout debit, the order and its item snapshot, the coupon redemption and usage count, decremented stock, a pending cart item, and all ten seeded order items matched the captured database rows. The existing `db/verify-seed.ts` and `db/verify-preservation.ts` scripts also passed after restoring the synthetic fixture baseline.
+### Persistence evidence
+
+During Module D implementation, a checkout with `SAVE100` on the isolated Module D stack produced a `249.00` paid order. After container recreation and automatic reseeding, both wallet balances, both transfer entries and the checkout debit, the order and its item snapshot, the coupon redemption and usage count, decremented stock, a pending cart item, and all ten seeded order items matched the captured database rows. The existing `db/verify-seed.ts` and `db/verify-preservation.ts` scripts passed after restoring the synthetic fixture baseline.
+
+The independent automated results remain attributed to `dd2697d`. The demo funding verification is recorded separately in [Development demo funding](#development-demo-funding). Catalog mutation persistence was verified during [Module C's implementation and documentation review](module-c-api.md#catalog-seed-and-restart-evidence).
 
 ### Reproduce the automated checks
 
