@@ -28,6 +28,19 @@ export function Layout() {
           </NavLink>
           {user ? (
             <>
+              {user.role === 'CUSTOMER' && (
+                <>
+                  <NavLink to="/orders" className="nav-link">
+                    Orders
+                  </NavLink>
+                  <NavLink to="/wallet" className="nav-link">
+                    Wallet
+                  </NavLink>
+                  <NavLink to="/cart" className="nav-link">
+                    Cart
+                  </NavLink>
+                </>
+              )}
               {user.role === 'SELLER' && (
                 <NavLink to="/seller/products" className="nav-link">
                   Sell

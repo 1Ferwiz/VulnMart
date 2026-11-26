@@ -10,6 +10,10 @@ import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './features/auth/pages/ResetPasswordPage'
 import { AccountPage } from './features/auth/pages/AccountPage'
 import { SellerProductsPage } from './features/seller/SellerProductsPage'
+import { CartPage } from './features/commerce/CartPage'
+import { OrdersPage } from './features/commerce/OrdersPage'
+import { OrderDetailPage } from './features/commerce/OrderDetailPage'
+import { WalletPage } from './features/commerce/WalletPage'
 import { AdminLayout } from './features/admin/AdminLayout'
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
 import { AdminUsersPage } from './features/admin/AdminUsersPage'
@@ -35,6 +39,39 @@ function App() {
               element={
                 <RequireAuth>
                   <AccountPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="cart"
+              element={
+                <RequireAuth roles={['CUSTOMER']}>
+                  <CartPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="orders"
+              element={
+                <RequireAuth roles={['CUSTOMER']}>
+                  <OrdersPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="orders/:id"
+              element={
+                <RequireAuth>
+                  <OrderDetailPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="wallet"
+              element={
+                <RequireAuth>
+                  <WalletPage />
                 </RequireAuth>
               }
             />

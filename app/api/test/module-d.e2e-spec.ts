@@ -504,7 +504,12 @@ live('Module D through Nginx and PostgreSQL', () => {
     await transfer(sender.cookie, 'missing_recipient', '1.00', 404);
     await transfer(sender.cookie, banned.username, '1.00', 404);
     await transfer(sender.cookie, full.username, '0.01', 409);
-    for (const amount of ['0.00', '1e2', '-1.50', '1.001', '10000000000.00']) {
+    // [VULN:E43] The amount DTO no longer rejects a leading '-' (or a plain 0), so
+    // '-1.50' and '0.00' now reach WalletService.transfer instead of being 400s. Here
+    // '-1.50' surfaces as 409 only because the receiver (0.20) would go negative
+    // (checkMoney guard); against a funded victim it succeeds and steals funds. Phase 3
+    // restores the non-negative money format and these return to the 400 list.
+    for (const amount of ['1e2', '1.001', '10000000000.00']) {
       await transfer(sender.cookie, receiver.username, amount, 400);
     }
     const response = await transfer(
@@ -660,8 +665,12 @@ live('Module D through Nginx and PostgreSQL', () => {
     expect(
       await (await send('/orders', 200, { cookie: other.cookie })).json(),
     ).toMatchObject({ data: [] });
-    await send(path, 404, { cookie: other.cookie });
-    await send(path + '/invoice', 404, { cookie: adminCookie });
+    // [VULN:R3] Order detail and invoice lookup no longer scope by owner, so a
+    // non-owner (another customer, or the admin here) reads the order and its CSV invoice
+    // by id instead of receiving 404. Phase 3 restores owner scoping and these return to
+    // 404. (The order LIST above stays correctly scoped — only /orders/:id leaks.)
+    await send(path, 200, { cookie: other.cookie });
+    await send(path + '/invoice', 200, { cookie: adminCookie });
     await send(patch, 403, {
       method: 'PATCH',
       cookie: customer.cookie,

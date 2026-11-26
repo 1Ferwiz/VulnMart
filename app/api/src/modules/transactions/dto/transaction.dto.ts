@@ -10,8 +10,6 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-import { moneyFormat } from '../money';
-
 export class CartQuantityDto {
   @IsInt()
   @Min(1)
@@ -24,8 +22,11 @@ export class WalletTransferDto {
   @Matches(/^[a-zA-Z0-9_]{3,30}$/)
   recipientUsername!: string;
 
+  // [VULN:E43] (T03) The amount format now allows an optional leading '-', so a negative
+  // transfer passes validation and reaches WalletService.transfer. Phase 3 restores
+  // `@Matches(moneyFormat)` (non-negative only).
   @IsString()
-  @Matches(moneyFormat)
+  @Matches(/^-?(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/)
   amount!: string;
 }
 

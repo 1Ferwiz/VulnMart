@@ -11,7 +11,7 @@ import type { PaginationDto } from '../../common/pagination';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { lockWallets } from './commerce-rows';
 import type { WalletTransferDto } from './dto/transaction.dto';
-import { checkMoney, currency, positiveMoney } from './money';
+import { checkMoney, currency } from './money';
 import {
   commerceTransaction,
   lockTransactionActor,
@@ -71,7 +71,13 @@ export class WalletService {
     actor: TransactionActor,
     { recipientUsername, amount }: WalletTransferDto,
   ) {
-    const value = positiveMoney(amount);
+    // [VULN:E43] (T03) Negative-amount tampering. The amount is parsed without the
+    // positive check (positiveMoney), and its DTO regex now permits a leading '-', so a
+    // negative transfer flips the direction: `senderBalance = balance - (-x) = balance +
+    // x` credits the sender while `recipientBalance = balance + (-x)` debits the victim,
+    // and the `balance.lt(value)` funds check trivially passes for a negative value.
+    // Phase 3 restores `positiveMoney(amount)` and the non-negative DTO format.
+    const value = new Prisma.Decimal(amount);
     return commerceTransaction(this.prisma, async (tx) => {
       const recipient = await tx.user.findUnique({
         where: { username: recipientUsername },
@@ -119,19 +125,26 @@ export class WalletService {
         data: { balance: recipientBalance },
       });
       const referenceId = randomUUID();
+      // [VULN:E43] (T03) The ledger records the magnitude (value.abs()) while the wallet
+      // balances above moved by the SIGNED value. For a normal positive transfer this is
+      // identical; for a tampered negative amount it lets the rows pass the
+      // `WalletTransaction.amount > 0` CHECK so the whole transfer commits — the sender's
+      // balance goes up and the victim's goes down while the ledger looks like an
+      // ordinary transfer. Phase 3 (with positiveMoney restored) records `amount: value`.
+      const ledgerAmount = value.abs();
       await tx.walletTransaction.createMany({
         data: [
           {
             walletId: senderWallet.id,
             type: WalletTransactionType.TRANSFER_OUT,
-            amount: value,
+            amount: ledgerAmount,
             referenceId,
             description: 'Wallet transfer sent',
           },
           {
             walletId: recipientWallet.id,
             type: WalletTransactionType.TRANSFER_IN,
-            amount: value,
+            amount: ledgerAmount,
             referenceId,
             description: 'Wallet transfer received',
           },

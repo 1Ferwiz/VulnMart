@@ -120,6 +120,12 @@ export class CheckoutService {
   }
 
   private async lockCoupon(tx: Prisma.TransactionClient, code: string) {
+    // [VULN:E42] (T03) Race condition on single-use coupon redemption. The coupon row is
+    // read WITHOUT `FOR UPDATE`, so under the ReadCommitted checkout transaction two
+    // concurrent requests both observe `usedCount < maxUses`, both pass the check below,
+    // and both create an order and redeem the coupon — a single-use coupon is consumed
+    // more than once. Phase 3 restores `... WHERE code = ${code} FOR UPDATE` so the row
+    // lock serializes concurrent redemptions.
     const [coupon] = await tx.$queryRaw<
       {
         id: string;
@@ -132,7 +138,7 @@ export class CheckoutService {
       }[]
     >`
       SELECT id, "isActive", "expiresAt", "maxUses", "usedCount", "discountType", "discountValue"
-      FROM "Coupon" WHERE code = ${code} FOR UPDATE
+      FROM "Coupon" WHERE code = ${code}
     `;
     if (
       !coupon ||

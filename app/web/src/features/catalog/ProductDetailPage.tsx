@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   catalogApi,
   type Product,
   type Review,
   type ReviewList,
 } from '../../lib/catalog'
-import { ApiRequestError } from '../../lib/http'
-import { errorMessage } from '../../lib/http'
+import { ApiRequestError, errorMessage } from '../../lib/http'
+import { commerceApi } from '../../lib/commerce'
 import { useAuth } from '../auth/AuthContext'
 import {
   Alert,
@@ -105,8 +105,7 @@ export function ProductDetailPage() {
             className="detail-desc"
             dangerouslySetInnerHTML={{ __html: product.description }}
           />
-          <Button disabled>Add to cart</Button>
-          <span className="field-hint">Checkout arrives with Module D.</span>
+          <AddToCart productId={product.id} inStock={product.stock > 0} />
         </div>
       </div>
 
@@ -246,5 +245,66 @@ function ReviewForm({
         </div>
       </form>
     </Card>
+  )
+}
+
+function AddToCart({
+  productId,
+  inStock,
+}: {
+  productId: string
+  inStock: boolean
+}) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState('')
+
+  if (!user) {
+    return (
+      <Button
+        onClick={() =>
+          navigate(
+            '/login?returnTo=' +
+              encodeURIComponent(window.location.pathname),
+          )
+        }
+      >
+        Log in to buy
+      </Button>
+    )
+  }
+  if (user.role !== 'CUSTOMER') {
+    return <p className="field-hint">Switch to a customer account to shop.</p>
+  }
+
+  const add = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      await commerceApi.setCartItem(productId, 1)
+      setAdded(true)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="form">
+      <Alert kind="error">{error}</Alert>
+      <div className="row">
+        <Button onClick={add} disabled={busy || !inStock}>
+          {!inStock ? 'Sold out' : busy ? 'Adding…' : 'Add to cart'}
+        </Button>
+        {added && (
+          <Button variant="ghost" onClick={() => navigate('/cart')}>
+            Go to cart →
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }

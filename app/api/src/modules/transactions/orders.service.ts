@@ -74,10 +74,16 @@ export class OrdersService {
   }
 
   async get(userId: string, id: string) {
+    // [VULN:R3] (T05) IDOR in order details and invoice lookup. The owner scope
+    // (`userId`) is dropped from the WHERE, so any authenticated user can read any
+    // order — and its CSV invoice via GET /orders/:id/invoice, which calls this method —
+    // just by supplying another customer's order id. Phase 3 restores
+    // `where: { id, userId }` so a non-owner receives 404.
+    void userId;
     return this.prisma.$transaction(
       async (tx) => {
         const order = await tx.order.findFirst({
-          where: { id, userId },
+          where: { id },
           select: orderDetailFields,
         });
         if (!order) throw new NotFoundException('Order not found');
