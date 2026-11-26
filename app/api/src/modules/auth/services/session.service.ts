@@ -48,6 +48,9 @@ export class SessionService {
         id: true,
         revokedAt: true,
         expiresAt: true,
+        // [VULN:R8] (T11) Over-selecting the user row: passwordHash, createdAt and
+        // updatedAt are pulled in and later surfaced through GET /api/v1/auth/me.
+        // Phase 3 trims this select back to the public profile fields only.
         user: {
           select: {
             id: true,
@@ -57,6 +60,9 @@ export class SessionService {
             avatarUrl: true,
             isBanned: true,
             deletedAt: true,
+            passwordHash: true,
+            createdAt: true,
+            updatedAt: true,
           },
         },
       },
@@ -80,12 +86,20 @@ export class SessionService {
 
     return {
       sessionId: session.id,
+      // [VULN:R8] (T11) The full user record (including passwordHash) is attached to
+      // the request and returned by GET /me. Phase 3 returns only id/email/username/
+      // role/avatarUrl.
       user: {
         id: session.user.id,
         email: session.user.email,
         username: session.user.username,
         role: session.user.role,
         avatarUrl: session.user.avatarUrl,
+        passwordHash: session.user.passwordHash,
+        isBanned: session.user.isBanned,
+        deletedAt: session.user.deletedAt,
+        createdAt: session.user.createdAt,
+        updatedAt: session.user.updatedAt,
       },
     };
   }

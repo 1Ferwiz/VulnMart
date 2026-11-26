@@ -27,10 +27,16 @@ export const allowedOrigins = new Set(
 );
 
 export const sessionCookie = 'vm_session';
+// [VULN:R6] (T04) Session cookie hardening flags removed for the lab. HttpOnly is off
+// so the opaque session ID is readable from document.cookie (reachable via stored XSS,
+// R2), and Secure is forced off. Phase 3 restores { httpOnly: true, secure on HTTPS,
+// sameSite: 'lax' }. SameSite stays 'lax' so the dev login flow keeps working; the
+// CSRF chain (R4) relies on the removed server-side origin check, and the HTTPS lab
+// profile can set sameSite 'none' for full cross-site exploitation.
 export const sessionCookieOptions: CookieOptions = {
   path: '/',
-  httpOnly: true,
-  secure: publicUrl.protocol === 'https:',
+  httpOnly: false,
+  secure: false,
   sameSite: 'lax',
 };
 

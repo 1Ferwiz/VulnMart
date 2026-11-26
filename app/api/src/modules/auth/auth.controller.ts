@@ -16,7 +16,7 @@ import type { Response } from 'express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthService, RegisteredUser } from './auth.service';
-import { safeReturnPath, sessionCookie, sessionCookieOptions } from './auth-http';
+import { sessionCookie, sessionCookieOptions } from './auth-http';
 import { AuthOriginGuard } from './guards/auth-origin.guard';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -66,10 +66,14 @@ export class AuthController {
       maxAge: SESSION_DURATION_MS,
     });
 
+    // [VULN:E11] (T12) The post-login returnTo is echoed back without the
+    // safeReturnPath() normalization, so an absolute URL such as
+    // https://evil.example/... survives and the client redirects off-site
+    // (open redirect / phishing hand-off). Phase 3 re-wraps this in safeReturnPath.
     return {
       user,
       expiresAt: session.expiresAt,
-      ...(typeof dto.returnTo === 'string' ? { returnTo: safeReturnPath(dto.returnTo) } : {}),
+      ...(typeof dto.returnTo === 'string' ? { returnTo: dto.returnTo } : {}),
     };
   }
 
@@ -91,9 +95,11 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    const token = request.cookies[sessionCookie] as string;
-
-    await this.sessionService.revokeSession(token);
+    // [VULN:R6] (T04) Logout clears the browser cookie but does NOT revoke the
+    // server-side session. A captured/compromised session ID therefore stays valid
+    // after the user "logs out". Phase 3 restores the revokeSession call below.
+    void this.sessionService;
+    void (request.cookies[sessionCookie] as string);
 
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
