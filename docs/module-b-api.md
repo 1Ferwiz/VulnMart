@@ -1,12 +1,12 @@
 # Module B administration API
 
-Module B provides dashboard counts, user moderation, audit history, and marketplace settings. The paths below are full paths on the Docker-served origin, normally `http://127.0.0.1:3000` or `http://localhost:3000`.
+Module B provides dashboard counts, user moderation, audit history, and marketplace settings. The backend is complete and independently verified. The administration UI, API integration, and assigned educational scenario are pending teammate work. The paths below are full paths on the Docker-served origin, normally `http://127.0.0.1:3000` or `http://localhost:3000`.
 
 ## Request conventions
 
-- All `/api/v1/admin` endpoints require a valid `vm_session` cookie for an active `ADMIN`. Sign in with `POST /api/v1/auth/login`. For browser calls, use relative URLs and `credentials: 'same-origin'`.
-- Send PATCH bodies as `application/json`. PATCH requests require the accepted `Origin`, which browsers send automatically. Local HTTP clients should send the origin explicitly. The default allowed origins are `http://localhost:3000` and `http://127.0.0.1:3000`. `PUBLIC_APP_ORIGIN` overrides that list. Use the same host throughout the session.
-- All endpoints on this page return `200 OK` with JSON on success. Dates in responses serialize as UTC ISO 8601 timestamps. `:id` values on user routes are UUIDs. Additional PATCH body properties are rejected.
+- All nine `/api/v1/admin` endpoints require a valid `vm_session` cookie for an active `ADMIN`. Sign in through the Module A login endpoint at `POST /api/v1/auth/login`. For browser calls, use relative URLs and `credentials: 'same-origin'` so the browser manages the session cookie. See the [Module A login contract](module-a-api.md#registration-and-sessions).
+- Send PATCH bodies as `application/json`. The server checks the `Origin` header, which browsers send automatically for these requests. Local HTTP clients should send it explicitly. The default allowed origins are `http://localhost:3000` and `http://127.0.0.1:3000`. `PUBLIC_APP_ORIGIN` overrides that list. Use the same host throughout the session. The Vite development proxy forwards relative `/api/...` calls to `http://127.0.0.1:3000` and supplies that origin. For a custom `PUBLIC_APP_ORIGIN`, use the configured Docker-served origin.
+- All ten endpoints return `200 OK` with JSON on success. Dates in responses serialize as UTC ISO 8601 timestamps. `:id` values on user routes are UUIDs. User and audit list endpoints reject unexpected query parameters. PATCH endpoints reject unexpected body fields.
 
 | Method | Path | Response |
 |---|---|---|
@@ -28,6 +28,7 @@ Module B provides dashboard counts, user moderation, audit history, and marketpl
 | `403` | Insufficient permissions or disallowed request origin |
 | `404` | Missing user, missing setting, or unsupported setting key |
 | `409` | Self-modification through an admin user route, soft-deleted target, final-admin protection, or read-only setting |
+| `500` | Unexpected server failure. If the required audit insert fails, the associated write rolls back. |
 
 Nest errors include `statusCode` and `message`. `message` can be a string or an array of validation messages. `error` can hold the status label. For example, an authenticated seller requesting `/api/v1/admin/users` receives `{"statusCode":403,"message":"Insufficient permissions","error":"Forbidden"}`.
 
@@ -57,9 +58,9 @@ Nest errors include `statusCode` and `message`. `message` can be a string or an 
 
 | Parameter | Accepted values | Default |
 |---|---|---|
-| `page` | Positive decimal integer, one-based | `1` |
+| `page` | Decimal integer from `1` to `9007199254740991` | `1` |
 | `limit` | Decimal integer from `1` to `100` | `20` |
-| `search` | Up to 254 characters. Trims outer whitespace and matches a literal substring of username or email, case-insensitively. | No search |
+| `search` | Up to 254 characters without control characters. Trims outer whitespace and matches a literal substring of username or email, case-insensitively. | No search |
 | `role` | `CUSTOMER`, `SELLER`, `ADMIN` | All roles |
 | `status` | `ACTIVE`, `BANNED`, `DELETED` | All statuses |
 | `sortBy` | `createdAt`, `username`, `email` | `createdAt` |
@@ -102,9 +103,9 @@ Both paginated endpoints return `data` and `pagination`. `total` counts all matc
 
 `isBanned` must be a JSON boolean. The optional `reason` can be supplied for either ban state. It is trimmed and must be 1–500 characters of text without angle brackets or control characters. It appears in audit history. Use a moderation explanation free of credentials or sensitive personal information.
 
-On success, the API returns the user object with its current role or ban state. Repeating the current role or ban state on an eligible target returns that object without a second audit event. Administrators cannot use these routes on their own accounts or on soft-deleted accounts. The last active administrator is also protected from account deletion. Role changes and bans preserve marketplace history and ownership.
+On success, the API returns the user object directly with its current role or ban state. Use that object to update the row and refetch any list or dashboard that depends on the changed filters or counts. Repeating the current role or ban state on an eligible target returns that object without a second audit event. Attempts to modify the acting administrator, a soft-deleted target, or the final active administrator in a way that would remove their active administrator status return `409`. The final-administrator protection also applies to Module A account deletion and profile role changes. Role changes and bans preserve marketplace history and ownership.
 
-The update and its audit event are committed together. On `401`, clear client authentication state and send the user to login. On `403`, show a permissions error and refresh the user's navigation state if needed. The cookie can remain in the browser after server-side revocation.
+The update and its audit event are committed together. On `401`, clear client authentication state and send the user to login. On `403`, show the server error. An origin error indicates a host or proxy configuration mismatch. The cookie can remain in the browser after server-side revocation.
 
 ## Audit history
 
@@ -115,8 +116,8 @@ The update and its audit event are committed together. On `401`, clear client au
 | `action` | `ADMIN_USER_ROLE_CHANGED`, `ADMIN_USER_BANNED`, `ADMIN_USER_UNBANNED`, `ADMIN_SETTING_UPDATED` |
 | `actorId` | Administrator UUID |
 | `entityType` | `USER` or `SITE_SETTING` |
-| `entityId` | Exact identifier, 1–254 characters. Use the user UUID as returned by the API or the setting key. |
-| `from`, `to` | Inclusive ISO 8601 bounds in calendar date (`2026-11-26`) or timestamp format (`2026-11-26T12:00:00.000Z`). Timestamps require `Z` or an offset such as `+02:00`. A date alone represents midnight UTC. `from` must be on or before `to`. |
+| `entityId` | Exact identifier, 1–254 characters without control characters. Use the user UUID as returned by the API or the setting key. |
+| `from`, `to` | Inclusive ISO 8601 bounds. Use a calendar date (`2026-11-26`) or a timestamp with at least hours and minutes, optional seconds and up to three fractional digits for seconds, and `Z` or a numeric offset. For example, use `2026-11-26T12:00:00.000Z`. A date alone represents midnight UTC. `from` must be on or before `to`. |
 
 URL-encode timestamp offsets. For a range covering a whole day, supply the date for `from` and the last millisecond of that day in the intended time zone for `to`.
 
@@ -143,7 +144,7 @@ URL-encode timestamp offsets. For a range covering a whole day, supply the date 
 
 ## Administrative settings
 
-`GET /api/v1/admin/settings` returns `{ "data": Setting[] }` ordered by key. `GET /api/v1/admin/settings/:key` and `PATCH /api/v1/admin/settings/:key` return one `Setting` object. Every setting includes `key`, `value`, `description` (string or null), `editable` (boolean), and `updatedAt`. The registration setting uses this shape.
+`GET /api/v1/admin/settings` returns `{ "data": Setting[] }` with the existing supported settings ordered by key. `GET /api/v1/admin/settings/:key` and `PATCH /api/v1/admin/settings/:key` return one `Setting` object. Every setting includes `key`, `value`, `description` (string or null), `editable` (boolean), and `updatedAt`. The registration setting uses this shape.
 
 ```json
 {
@@ -162,7 +163,7 @@ To update a setting, send `{"value":{...}}` with all fields for that key. The ob
 | `marketplace.branding` | `{ "name": "VulnMart", "tagline": "Your marketplace for everything" }` | Both strings require non-whitespace text. Name is at most 100 characters and tagline at most 250. Angle brackets and control characters are rejected. |
 | `registration.policy` | `{ "enabled": false }` | A strict boolean. When false, `POST /api/v1/auth/register` returns `403` with `Registration is disabled`. Existing account, login, and password recovery flows remain available. |
 | `commerce.currency` | `{ "code": "EGP", "symbol": "EGP" }` | Read-only. PATCH returns `409`. Use the code and symbol for display. |
-| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. It becomes visible immediately through the public endpoint. The reusable maintenance policy returns `503` when applied to a designated marketplace route. Modules C–E supply those routes later. Admin, account, recovery, and public settings stay available. |
+| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. The public endpoint reflects it after the write commits. HTTP enforcement is deferred until Modules C–E attach `MaintenanceGuard` to designated catalog, commerce, and file routes. Those guarded routes will return `503` during maintenance. Admin, account, recovery, and public settings stay available. |
 
 A write with identical value and different JSON property order still returns the current setting without changing `updatedAt` or adding an audit event. Unsupported keys and missing rows return `404`.
 
@@ -181,11 +182,20 @@ A write with identical value and different JSON property order still returns the
 
 When settings rows are missing, the endpoint uses the defaults shown. A malformed stored policy reports registration disabled or maintenance enabled, matching enforcement. Responses use `Cache-Control: no-store`.
 
-## Verification
+## Independent local verification
 
-The NestJS build, 55 unit tests, and the diagnostic smoke test passed. Six Module B end-to-end tests passed through a separate localhost Compose project with Nginx and PostgreSQL. Coverage includes all nine admin routes, origin and role checks, dashboard counts, safe user and actor results, session and reset-token invalidation, concurrent administrator changes, audit rollback, and settings enforcement.
+| Check | Result | Execution time |
+|---|---|---|
+| NestJS build | Successful | |
+| Unit tests | 6/6 suites and 55/55 tests passed | 1.478 seconds |
+| End-to-end tests | 2/2 suites and 7/7 tests passed | 3.197 seconds |
+| Isolated Docker environment | Connected to PostgreSQL with all nine seeded users | |
 
-Compose applied migrations and seeded the isolated database successfully. Fixture role and registration changes survived container recreation and reseeding, with identical cart, wallet, product, review, order, and order-item records before and after. The existing seed integrity and preservation scripts passed. A separate Mailpit check completed password recovery while registration was disabled and maintenance was enabled. Additional live checks confirmed that an expired session was rejected and an event with no actor returned null actor fields.
+The independent run reported zero failed or skipped tests. The end-to-end total includes the diagnostic smoke test and six live Module B checks. The live checks cover all nine admin routes, the public settings endpoint, role and origin enforcement, safe user and actor results, session and reset-token invalidation, concurrent administrator changes, audit rollback, and settings behavior.
+
+Earlier backend verification confirmed that fixture role and registration changes survived container recreation and reseeding, with identical cart, wallet, product, review, order, and order-item records before and after. The existing seed integrity and preservation scripts passed. A separate Mailpit check completed password recovery while registration was disabled and maintenance was enabled. Live checks also confirmed expired-session rejection and null actor fields for events without an actor.
+
+## Reproduce the end-to-end checks
 
 To reproduce the isolated setup, run the following from the repository root. It uses its own Compose project and volume.
 

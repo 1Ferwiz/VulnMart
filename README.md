@@ -6,7 +6,7 @@ Advanced Cyber Security course project — Cairo University, Faculty of Engineer
 
 ### Database and infrastructure foundation
 
-Completed and merged into main. Four migrations, 17 application tables, 13 custom PostgreSQL CHECK constraints, Argon2id password hashing, automatic migration and seeding, and Docker Compose integration are established. The idempotent synthetic seed provides 9 users (1 ADMIN, 3 SELLER, 5 CUSTOMER), 9 wallets, 9 carts, 5 categories, 20 products, 15 reviews, 3 coupons, 5 orders, 10 order items, and 4 site settings. Seed integrity and preservation tests passed during foundation verification.
+The current schema has 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints, including the avatar size constraint added in Module A. Docker Compose runs migrations and seeding automatically. A fresh database contains 9 synthetic users (1 ADMIN, 3 SELLER, 5 CUSTOMER), 9 wallets, 9 carts, 5 categories, 20 products, 15 reviews, 3 coupons, 5 orders, 10 order items, and 4 site settings. Seed integrity and preservation checks passed during backend verification.
 
 ### Module A — Accounts and Authentication
 
@@ -26,11 +26,11 @@ See the [account API contract](docs/module-a-api.md), the [integrated Module A i
 
 | Milestone | Status |
 |---|---|
-| Backend implemented | Nine guarded admin endpoints and the public configuration endpoint on `feature/backend-admin` |
-| Backend tested | NestJS build, unit suite, and isolated Nginx/PostgreSQL end-to-end checks passed |
-| Frontend | Pending administration screens and API integration |
-| Educational scenario integration | Pending teammate work and review |
-| Fully integrated | Pending frontend, scenario review, testing, and merge |
+| Backend complete | Nine guarded admin endpoints and one public configuration endpoint on `feature/backend-admin` |
+| Backend independently verified | NestJS build, 55/55 unit tests, and 7/7 end-to-end tests passed, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. |
+| Frontend | Teammate implementation and API integration pending |
+| Assigned educational scenario | Teammate implementation and review pending |
+| Full module integration | Pending frontend, assigned scenario, and integrated review and testing |
 
 See the [Module B API contract](docs/module-b-api.md) and [Module B threat controls](docs/module-b-threat-controls.md).
 
@@ -151,7 +151,7 @@ Review generated SQL for destructive changes before applying it. Normal Compose 
 | Module | Required functionality (scope) |
 |---|---|
 | A Accounts | Register, login/logout, email reset flow, change password, profile, avatar, account deletion |
-| B Administration | Three roles, user listing, role changes, ban/unban, audit log, site settings |
+| B Administration | Three roles, dashboard counts, user listing and details, role changes, ban/unban, audit logs, and admin and public settings |
 | C Catalog | Seller product CRUD, categories, search/filter/sort/pagination, details and reviews |
 | D Commerce | Cart, checkout, coupons, orders/status, wallet transfers, CSV invoices |
 | E Files | Upload/download, CSV/JSON/XML import, export, URL fetch |
@@ -167,7 +167,7 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ## Next tasks
 
-1. Continue backend work on Modules C–F and apply the maintenance policy to designated marketplace routes as they are added.
+1. Continue backend work on Modules C–F. Apply `MaintenanceGuard` to designated catalog, commerce, and file routes when Modules C–E implement them.
 2. Implement the administration UI and integrate it using the [Module B API contract](docs/module-b-api.md).
 3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
@@ -184,14 +184,12 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the foundation and the integrated account milestone. Use the Module B branch to integrate the administration API before merge.
 
-On a new computer, run:
+To start Module B frontend work before the backend branch is merged, run the following on a new checkout. After the backend merge, create the frontend branch from updated `main`.
 
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
-git switch main
-git pull --ff-only origin main
-git switch -c feature/frontend-foundation
+git switch -c feature/frontend-admin origin/feature/backend-admin
 cd app/web
 npm ci
 npm run dev -- --host 127.0.0.1

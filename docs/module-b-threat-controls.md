@@ -1,6 +1,6 @@
 # Module B threat controls
 
-Phase 0 maps R7, missing function-level access control, to T02. The affected surfaces are dashboard statistics, user and audit records, role and ban changes, and administrative settings. The Module B backend implements the intended access controls for those surfaces.
+The approved Phase 0 inventory maps R7, missing function-level access control, to T02. The affected surfaces are dashboard statistics, user and audit records, role and ban changes, and administrative settings. The completed Module B backend implements the access controls for those surfaces. The assigned educational scenario remains pending teammate work under the approved inventory.
 
 | Surface | Control | Expected behavior |
 |---|---|---|
@@ -9,7 +9,7 @@ Phase 0 maps R7, missing function-level access control, to T02. The affected sur
 | Privileged mutations | `AdminAccessService` locks and revalidates the acting account and session. Account state changes and account deletion use a shared PostgreSQL transaction lock before counting active administrators. | A mutation using invalidated privileges is rejected. Concurrent supported account changes retain at least one active administrator. Self-modification through the admin user routes is rejected. |
 | Roles and bans | The target account is locked before changing its state. Role changes revoke existing sessions. Bans also invalidate outstanding password-reset tokens. | Revoked sessions remain invalid after unbanning. Account ownership and marketplace history are preserved. |
 | Audit integrity | `AuditService.record` uses the caller's transaction. The viewer reads only Module B action types and returns a limited actor projection. Nginx replaces the forwarded address and Express trusts the configured single proxy hop. | A failed audit write rolls back the corresponding mutation. No-op requests create no event. Module B has no audit mutation route. |
-| Settings and public access | The administrative API uses an explicit key list, with currency read-only. Registration consults the policy in its account-creation transaction. The public endpoint returns a fixed projection. | Public callers see only branding, registration, maintenance, and currency. Registration follows the stored flag. Maintenance enforcement is available to designated routes through `MaintenanceGuard`. |
+| Settings and public access | The administrative API uses an explicit key list, with currency read-only. Registration consults the policy in its account-creation transaction. The public endpoint returns a fixed projection. | Public callers see only branding, registration, maintenance, and currency. Registration follows the stored flag. Module B publishes the maintenance flag. Route-level enforcement is deferred to Modules C–E. |
 
 ## Verification criteria
 
@@ -18,8 +18,12 @@ Phase 0 maps R7, missing function-level access control, to T02. The affected sur
 - Run overlapping administrative mutations. Confirm that actor revalidation prevents a second mutation from a newly invalid session and that the final active administrator cannot delete their own account.
 - Force an audit insert to fail in a disposable database. Confirm that user state, credentials' validity, and the prior setting value remain consistent. Verify that retrying an unchanged request leaves the audit count and setting timestamp unchanged.
 
+## Independent backend verification
+
+The NestJS build succeeded. The independent run passed 55/55 unit tests across 6/6 suites in 1.478 seconds and 7/7 end-to-end tests across 2/2 suites in 3.197 seconds, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. See the [API contract and verification record](module-b-api.md#independent-local-verification).
+
 ## Handoff and limitations
 
 The Module A profile role-write behavior is already integrated into the lab. The shared administrator-count check now prevents that path from removing the final active administrator. The existing Module A lab behavior still affects the trustworthiness of identities that enter Module B. Module A remediation is separate from verifying Module B's route-level controls.
 
-The teammate owns the administration UI, frontend/backend integration, and the assigned educational scenario under the approved Phase 0 inventory. Modules C–E should apply `MaintenanceGuard` to the relevant catalog, commerce, and file routes as those APIs are implemented. Phase 3 network-level security regression tests and final integrated review remain separate deliverables. See the live test results and request contract in the [Module B API documentation](module-b-api.md).
+The administration UI, frontend/backend integration, and the assigned educational scenario remain pending teammate work. Full Module B integration requires review and testing of those pieces. Modules C–E will attach `MaintenanceGuard` to designated catalog, commerce, and file routes for `503` responses during maintenance. Phase 3 network-level security regression tests remain a separate deliverable.
