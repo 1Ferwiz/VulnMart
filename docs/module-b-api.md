@@ -142,7 +142,14 @@ URL-encode timestamp offsets. For a range covering a whole day, supply the date 
 
 `actorId` and `actor` may both be null. Otherwise, `actor.username` is the current username. `ipAddress` is a string or null. For ban or unban events, `details` contains `previousIsBanned`, `newIsBanned`, and an optional `reason`. For setting updates, `details` contains `previousValue` and `newValue`. A legacy setting value that fails validation is represented as null in the audit metadata when replaced. Audit history is read-only.
 
-Category creation and deletion events include `name` and `description`. Category updates contain `previousValue` and `newValue`, each with `name` and `description`. Review moderation events include `productId`, `authorId`, and `rating`. See the [Module C audit contract](module-c-api.md#administrative-audit).
+The shared viewer includes the following catalog events. Category descriptions may be null. See the [Module C audit contract](module-c-api.md#administrative-audit).
+
+| Action | Entity type | `entityId` | `details` |
+|---|---|---|---|
+| `ADMIN_CATEGORY_CREATED` | `CATEGORY` | Category UUID | `name` and `description` |
+| `ADMIN_CATEGORY_UPDATED` | `CATEGORY` | Category UUID | `previousValue` and `newValue`, each with `name` and `description` |
+| `ADMIN_CATEGORY_DELETED` | `CATEGORY` | Category UUID | Last `name` and `description` |
+| `ADMIN_REVIEW_DELETED` | `REVIEW` | Review UUID | `productId` and `authorId` UUIDs, and integer `rating` |
 
 ## Administrative settings
 
@@ -196,6 +203,10 @@ When settings rows are missing, the endpoint uses the defaults shown. A malforme
 The independent run reported zero failed or skipped tests. The end-to-end total includes the diagnostic smoke test and six live Module B checks. The live checks cover all nine admin routes, the public settings endpoint, role and origin enforcement, safe user and actor results, session and reset-token invalidation, concurrent administrator changes, audit rollback, and settings behavior.
 
 Earlier backend verification confirmed that fixture role and registration changes survived container recreation and reseeding, with identical cart, wallet, product, review, order, and order-item records before and after. The existing seed integrity and preservation scripts passed. A separate Mailpit check completed password recovery while registration was disabled and maintenance was enabled. Live checks also confirmed expired-session rejection and null actor fields for events without an actor.
+
+### Module C regression run
+
+The subsequent independent run on `feature/backend-catalog` at `56d1519` passed all six Module B live regression tests. They were part of the 15/15 end-to-end tests across three suites, with zero failures or skips. The Module B historical results above remain the standalone verification record. See the [catalog verification results](module-c-api.md#verification).
 
 ## Reproduce the end-to-end checks
 

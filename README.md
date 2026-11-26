@@ -38,13 +38,13 @@ See the [Module B API contract](docs/module-b-api.md) and [Module B threat contr
 
 | Milestone | Status |
 |---|---|
-| Backend complete | All 17 approved catalog routes on `feature/backend-catalog` |
-| Backend tested | NestJS build, 59 unit tests, and 15 end-to-end tests passed, including the Module B regression and database diagnostic |
+| Backend complete | All 17 approved catalog routes implemented at `56d1519` on `feature/backend-catalog`, based on `main` at `e45dd43` |
+| Backend independently verified | NestJS build succeeded and 74/74 automated tests passed with zero failures or skips. Both isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
 | Frontend and API integration | Pending teammate work |
 | Assigned educational scenarios | Pending teammate work and review |
 | Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
 
-The backend defines 39 versioned routes across Modules A–C and the additional database diagnostic at `/api/`. The catalog uses the existing 18 application tables and five migrations. See the [catalog API contract](docs/module-c-api.md) and [Module C threat controls](docs/module-c-threat-controls.md).
+The backend defines 40 routes: 12 for Module A, 10 for Module B, 17 for Module C, and the database diagnostic at `/api/`. The catalog uses the existing 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. See the [catalog API contract](docs/module-c-api.md), [independent verification and reseed evidence](docs/module-c-api.md#verification), and [Module C threat controls](docs/module-c-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 

@@ -44,8 +44,12 @@ Feature-based modules with shared reusable UI components.
 - `CatalogModule` provides public products, categories, and reviews, seller-owned product management, and admin category and review operations. Protected mutations derive the actor from the session and revalidate account role and session inside the transaction. Seller and review author IDs come from the session.
 - Public visibility requires both an active product and an active seller account with the seller role. PostgreSQL applies literal search, filters, ordering, and pagination. Rating filters compare total rating points against the requested minimum times review count, and sorting uses the high-precision database average. Response projections round the displayed rating and preserve monetary precision with two-decimal price strings.
 - Products are deactivated in place, retaining ownership, reviews, cart links, and historical order snapshots. Review creation and edits lock the seller and product while checking availability. Category writes use the existing administrator transaction lock for case-insensitive names. Row locks and the product foreign key protect concurrent category assignment and deletion.
-- Category mutations and review moderation write audit events in the same transaction. The shared admin viewer lists Module B and Module C events. Startup uses stable fixture product IDs to recognize an initialized catalog, so renamed categories and deleted reviews survive reseeding.
+- Category mutations and review moderation write audit events in the same transaction. The shared admin viewer lists Module B and Module C events.
 - Module D will check availability and deduct stock at checkout. Module E will handle storage and retrieval for the local image references accepted by the catalog.
+
+### Catalog initialization
+
+The seed takes a PostgreSQL transaction-level advisory lock before checking the 20 fixed fixture product IDs. If all are present, it skips category, product, and review upserts, preserving API changes such as category renames and deleted reviews. If any fixed product ID is missing, the seed upserts catalog fixtures and reviews together. The identity, coupon, order history, and settings seed steps still run separately. The ID check assumes fixture products keep their rows under logical deletion. See the [seed limitations and restart evidence](module-c-api.md#catalog-seed-and-restart-evidence).
 
 ## Deployment
 - Frontend: Nginx container
@@ -60,11 +64,11 @@ The current Prisma schema and SQL migration history define 18 application tables
 
 ## Integration status
 
-Module B's independently verified backend is merged into `main` at `e45dd43`. The Module C backend is implemented and verified on `feature/backend-catalog`. The teammate still owns the administration and catalog UI, API integration, and assigned educational scenarios. See the [Module B contract and independent results](module-b-api.md) and [Module C contract and verification](module-c-api.md).
+Module B's independently verified backend is merged into `main` at `e45dd43`. Module C's 17 backend routes were independently verified on `feature/backend-catalog` at `56d1519`. The combined run passed 74 automated tests, including six Module B live regressions. Across Modules A–C there are 39 versioned routes and one database diagnostic. The teammate still owns the administration and catalog UI, API integration, and assigned educational scenarios. See the [Module B contract and independent results](module-b-api.md) and [Module C contract and verification](module-c-api.md).
 
 ## Security Lab
 The Phase 0 threat model identifies 20 security scenarios for the assignment.
-The [Module A implementation summary](module-a-implementation.md) describes the integrated account checkpoint. The [Module B threat controls](module-b-threat-controls.md) cover administration, authorization, and integrity.
+The [Module A implementation summary](module-a-implementation.md) describes the integrated account checkpoint. The [Module B threat controls](module-b-threat-controls.md) cover administration, authorization, and integrity. The [Module C threat controls](module-c-threat-controls.md) cover catalog validation, ownership, public data projections, and audit and maintenance behavior.
 
 Each vulnerability must have a distinct root cause, a reference
 in VULNS.md, and a reproducible security test.

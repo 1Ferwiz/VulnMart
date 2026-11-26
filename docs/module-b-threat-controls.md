@@ -22,6 +22,8 @@ The approved Phase 0 inventory maps R7, missing function-level access control, t
 
 The NestJS build succeeded. The independent run passed 55/55 unit tests across 6/6 suites in 1.478 seconds and 7/7 end-to-end tests across 2/2 suites in 3.197 seconds, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. See the [API contract and verification record](module-b-api.md#independent-local-verification).
 
+A later independent run at catalog commit `56d1519` passed all six Module B live regressions. Module C's live suite also checked that both modules' events are accessible through the existing admin viewer. See the [catalog verification record](module-c-api.md#verification).
+
 ## Handoff and limitations
 
 The Module A profile role-write behavior is already integrated into the lab. The shared administrator-count check now prevents that path from removing the final active administrator. The existing Module A lab behavior still affects the trustworthiness of identities that enter Module B. Module A remediation is separate from verifying Module B's route-level controls.

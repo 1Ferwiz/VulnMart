@@ -6,10 +6,10 @@ The approved mappings supplied for the catalog are R1 and E1 → T01, and R2 and
 |---|---|---|
 | R1, T01 | Product search and browsing | Prisma binds filter values as parameters. SQL syntax comes from fixed query fragments and an explicit sort allowlist. Filtering, ordering, and pagination run in PostgreSQL. |
 | E1, T01 | Category filters | UUID validation runs before the query. Valid UUIDs are bound values. A nonexistent UUID gives an empty page. |
-| R2, T06 | Stored product, category, and review content | Bounded strings are stored and returned in JSON. Explicit projections limit public account data. The frontend renders these values as text using React's standard escaping. |
-| E8, T06 | Search input and results | Search is bounded, literal, and case-insensitive. The API returns matching records. The frontend renders the search term and any highlighting as text. |
+| R2, T06 | Stored product, category, and review content | Bounded strings are stored and returned in JSON. Explicit projections limit public account data. Frontend integration must render these values as text using React's standard escaping. |
+| E8, T06 | Search input and results | Search is bounded, literal, and case-insensitive. The API returns matching records. Frontend integration must render the search term and highlighted result text as text nodes. |
 
-The original course assignment confirms the catalog scope. The mappings above come from the supplied Module C specification. The separate Phase 0 threat model was unavailable in the local checkout.
+The original course assignment confirms the catalog scope. The mappings above come from the supplied Module C specification. The separate original Phase 0 threat model was unavailable during this review, so the mappings could not be checked directly against it. The approved scenario inventory is preserved.
 
 ## Authorization and integrity
 
@@ -21,6 +21,6 @@ The original course assignment confirms the catalog scope. The mappings above co
 
 ## Verification and handoff
 
-The build, 59 unit tests, and 15 end-to-end tests passed. The live functional checks cover literal search, validated filters and sorting, ownership, role changes, visibility, review uniqueness, category assignment and deletion, rollback, safe response shapes, and maintenance. See the [API and verification record](module-c-api.md#verification).
+The independent run at `56d1519` passed the build, 59/59 unit tests, and 15/15 end-to-end tests with zero failures or skips. The combined end-to-end count includes eight catalog tests, six Module B regressions, and one database diagnostic. The catalog checks cover literal search, validated filters and sorting, ownership, role changes, visibility, review uniqueness, category assignment and deletion, rollback, safe response shapes, and maintenance. The [verification record](module-c-api.md#verification) separates this run from the earlier implementation checks and the documentation-review reseed evidence.
 
 The UI, frontend rendering checks, and assigned educational scenarios remain pending teammate work. Phase 3 network-level security regression testing remains a separate deliverable. Modules D and E still need to attach the maintenance guard to their designated routes.

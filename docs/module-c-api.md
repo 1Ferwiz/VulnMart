@@ -4,7 +4,7 @@ Module C provides the storefront catalog, seller product management, categories,
 
 ## Routes and access
 
-Use relative paths on the Docker-served origin, normally `http://127.0.0.1:3000`. The localhost Vite proxy can also forward relative `/api/...` requests to that origin. Sign in with `POST /api/v1/auth/login` for authenticated routes. Browsers manage the `vm_session` cookie. Use `credentials: 'same-origin'` and send POST and PATCH bodies as JSON. The browser sends the origin for write requests. Other HTTP clients must explicitly supply the configured `PUBLIC_APP_ORIGIN` or one of the two default localhost origins on port 3000. See the [Module A login contract](module-a-api.md#registration-and-sessions).
+Use relative paths on the Docker-served origin, normally `http://127.0.0.1:3000`. The localhost Vite proxy forwards relative `/api/...` requests and supplies that origin to the API. Sign in with `POST /api/v1/auth/login` for authenticated routes. Browsers manage the `vm_session` cookie. Use `credentials: 'same-origin'` and send POST and PATCH bodies with `Content-Type: application/json`. The browser supplies the origin for POST, PATCH, and DELETE. Other clients must supply `Origin` explicitly on writes. The defaults are `http://localhost:3000` and `http://127.0.0.1:3000`. Setting `PUBLIC_APP_ORIGIN` replaces those defaults. See the [Module A login contract](module-a-api.md#registration-and-sessions).
 
 | Method | Path | Access | Success | During maintenance |
 |---|---|---|---|---|
@@ -26,17 +26,18 @@ Use relative paths on the Docker-served origin, normally `http://127.0.0.1:3000`
 | DELETE | `/api/v1/products/:id/reviews/me` | Author customer | 204, empty | 503 |
 | DELETE | `/api/v1/admin/reviews/:id` | Admin | 204, empty | Available |
 
-Every path ID is a UUID. On review routes under `/products/:id`, that ID identifies the product. On the moderation route it identifies the review. Successful responses with bodies are JSON, with timestamps as UTC ISO 8601 strings. List and filter DTOs reject unsupported query parameters. POST and PATCH reject extra body fields. Roles are exact. An administrator uses the public storefront and moderation routes, and seller operations require an active seller account.
+Every path ID is a UUID. On review routes under `/products/:id`, that ID identifies the product. On the moderation route it identifies the review. Successful responses with bodies are JSON, with timestamps as UTC ISO 8601 strings. Only the public product, seller product, and review lists support query parameters. Their DTOs reject unsupported keys. POST and PATCH expect the documented JSON object and reject extra body fields. Protected routes require the exact role in the table and an active account. Administrative permissions do not grant seller or customer access.
 
 ### Errors and maintenance handling
 
 | Status | Client handling |
 |---|---|
-| 400 | Invalid UUID, filter, sort, query, or write data, including an empty PATCH |
+| 400 | Malformed JSON or invalid UUID, filter, sort, query, or write data, including an empty PATCH |
 | 401 | Missing, expired or revoked session, or unavailable acting account. Clear client session state and prompt for sign-in. |
 | 403 | Incorrect role or rejected origin. Keep display permissions tied to the server result. |
 | 404 | Missing resource, unavailable public product, unowned seller product or review, or missing referenced category |
 | 409 | Duplicate category name, category still referenced by products, or customer already reviewed the product |
+| 413 | Request body exceeds a server or reverse proxy size limit |
 | 500 | Unexpected server error. An administrative write rolls back if its required audit insert fails. |
 | 503 | Maintenance is active. Show the maintenance state and retry when it clears. |
 
@@ -61,8 +62,8 @@ Public product routes include only active products owned by current, unbanned, n
 | `search` | Up to 254 characters without control characters. Literal, case-insensitive substring of name or description after trimming. | Same | No filter |
 | `categoryId` | Category UUID | Same | All categories |
 | `sellerId` | Seller UUID | Scoped automatically to the session's seller | All eligible sellers |
-| `minPrice`, `maxPrice` | Inclusive nonnegative decimal filters, up to 32 characters each. Use ordinary decimal notation. Reversed bounds return 400. | — | No filter |
-| `minRating` | Decimal from 1 through 5, up to 32 characters. Excludes unrated products. | — | No filter |
+| `minPrice`, `maxPrice` | Inclusive nonnegative decimal filters, up to 32 characters each. Use digits with an optional decimal point followed by digits. Reversed bounds return 400. | — | No filter |
+| `minRating` | Decimal from 1 through 5, up to 32 characters. Use a whole-number part from 1 to 5 and optional fractional digits. For 5, every supplied fractional digit must be zero. Excludes unrated products. | — | No filter |
 | `inStock` | `true` means stock greater than zero. `false` means stock zero. | Same | Both |
 | `status` | — | `ACTIVE` or `INACTIVE` | Both |
 | `sortBy` | `createdAt`, `name`, `price`, `rating` | Those fields plus `updatedAt` and `stock` | `createdAt` |
@@ -146,7 +147,7 @@ Image references allow only `/assets/...` and `/api/v1/files/...` paths of up to
 
 ## Categories
 
-`GET /categories` lists all categories by database name order ascending, then UUID ascending. It includes categories with no public products. `GET /categories/:id` returns an individual category using the same shape. Use the product list with `categoryId` to retrieve listings in a category. In this section, paths are relative to `/api/v1`.
+`GET /api/v1/categories` lists all categories by database name order ascending, then UUID ascending. It includes categories with no public products. `GET /api/v1/categories/:id` returns a single category object. A missing ID returns 404. Use the public product list with `categoryId` for a category's listings.
 
 ```json
 {
@@ -161,7 +162,7 @@ Image references allow only `/assets/...` and `/api/v1/files/...` paths of up to
 }
 ```
 
-Admin create and update return one category object directly. `productCount` counts publicly visible products, including visible out-of-stock products. POST requires a trimmed, nonempty name of up to 100 characters. The optional description is a trimmed string of up to 1,000 characters or null. Names reject control characters and descriptions allow plain-text tabs and line breaks. PATCH accepts one or both fields and can clear the description with null. It preserves omitted values. Case-insensitive duplicate names return 409. A repeated identical PATCH does not create another audit event. Use this body for creation or a full edit.
+Admin create and update return one category object directly. `productCount` counts publicly visible products, including visible out-of-stock products. POST requires a trimmed, nonempty name of up to 100 characters. The optional description is null or a trimmed string of up to 1,000 characters, including the empty string. When omitted on create, it defaults to null. Names reject control characters. Descriptions allow tabs and line breaks and reject other control characters. PATCH accepts one or both fields and can clear the description with null. It preserves omitted values and returns 404 for a missing category. Case-insensitive duplicate names return 409. A repeated identical PATCH returns the existing object without another audit event. Use this body for creation or a full edit.
 
 ```json
 {"name":"Computer Accessories","description":"Keyboards and mice"}
@@ -173,7 +174,7 @@ DELETE returns 204 for an existing category with no product references. Any refe
 
 Only active customers can create or edit a review for a public product, including out-of-stock products. No purchase is required. There is one review per customer per product. Use `/me` to update or delete the session owner's review. Author deletion can remove their review even when the product has become unavailable. Admin moderation uses the review ID and can remove reviews on unavailable products. Deletions return 204 and leave the product and other reviews intact.
 
-The create body requires a JSON integer `rating` from 1 to 5 and a plain-text `body` trimmed to 1–2,000 characters. Tabs and line breaks are supported. PATCH accepts one or both fields and requires at least one. An identical edit keeps the existing timestamp. The author and product are taken from the session and path. Create and edit return the review object directly.
+The create body requires a JSON integer `rating` from 1 to 5 and a plain-text `body` trimmed to 1–2,000 characters. The text allows tabs and line breaks and rejects other control characters. PATCH requires one or both fields, preserves omitted values, and rejects null. An identical edit keeps the existing timestamp. The author and product are taken from the session and path. Create and edit return the review object directly. A duplicate submission returns 409. Public review listing, creation, and editing return 404 for a missing or unavailable product. Editing or deleting a review through `/me` returns 404 when the session owner has no review for that product. Moderating a missing review also returns 404.
 
 ```json
 {"rating":5,"body":"Excellent product and good quality."}
@@ -197,7 +198,7 @@ The public list takes the product UUID, `page` and `limit` with the product pagi
 }
 ```
 
-The example list uses `rating=5`. A product with zero reviews has a null average, zero count, and zeroes for every distribution bucket. Average ratings are JSON numbers rounded to two decimal places for display. Ratings are computed from current reviews and naturally change after edits and deletions. Filtering and sorting use the database aggregate before rounding. Banned, soft-deleted, and role-changed authors' existing reviews still contribute. A deleted author appears as `{"id":null,"username":"Deleted account"}`. Active authors have a stable public ID and username. The UI can compare the public author ID with the signed-in account to show controls for a loaded review. A personal review outside the currently loaded page may require pagination to find it. The server enforces ownership separately.
+The example list uses `rating=5`. A product with zero reviews has a null average, zero count, and zeroes for every distribution bucket. Average ratings are JSON numbers rounded to two decimal places for display. Ratings are computed from current reviews and change after edits and deletions. Filtering and sorting use the database aggregate before rounding. Existing reviews still contribute if their authors are banned, soft-deleted, or change roles. Non-deleted authors expose their public ID and current username. A deleted author appears as `{"id":null,"username":"Deleted account"}`. The UI can compare the public author ID with the signed-in account to show controls for a loaded review. To find an own review beyond the loaded page, paginate the public list and clear any rating filter that could hide it. The API has no GET endpoint for the caller's own review. The server enforces ownership separately.
 
 Render product, category, and review text and public usernames as text nodes using React's standard escaping. Keep prices as strings for transport and exact monetary operations. Currency display comes from `GET /api/v1/settings/public`. Availability and price checks at checkout, stock deductions, and purchase-based eligibility belong to Module D. Media upload and storage belong to Module E.
 
@@ -207,6 +208,35 @@ Category create, effective update, and delete, plus review moderation, write an 
 
 ## Verification
 
+### Independent local run at `56d1519`
+
+The independent run used `feature/backend-catalog` at `56d1519`. The local and remote feature branches matched, and `main` was at `e45dd43`.
+
+| Check | Result | Execution time |
+|---|---|---|
+| NestJS build | Successful | |
+| Unit tests | 7/7 suites, 59/59 tests passed | 2.292 seconds |
+| End-to-end tests | 3/3 suites, 15/15 tests passed | 4.819 seconds |
+| Automated total | 74/74 tests passed, zero failures or skips | |
+| Isolated Compose startup | Both projects started. Both PostgreSQL services were healthy. The diagnostic returned nine users per project. Each migration and seed job exited with code 0. | |
+
+The end-to-end count includes eight Module C tests, six Module B regressions, and one database diagnostic. The Module B regressions exercise its existing API through the shared infrastructure on this catalog branch.
+
+### Independent follow-up verification
+
+| Check | Observed result |
+|---|---|
+| Isolated Compose cleanup | Both verification projects were stopped and their database volumes were retained. |
+| Normal Compose startup | Startup succeeded. PostgreSQL and Mailpit were healthy. The migration and seed container exited with code 0. The existing development database retained 13 users. |
+| Public settings | Returned the expected branding, EGP currency, enabled registration, and disabled maintenance. |
+| Public categories | Returned five categories with four publicly visible products each. |
+| Public product list and detail | The list returned 20 total products and seven pages with `limit=3`. Product detail retrieval succeeded. |
+| Public reviews | Retrieval succeeded for an unrated product and returned a null average, zero reviews, and zero counts in all five rating buckets. |
+| Fixture integrity | `db/verify-seed.ts` passed all fixture integrity checks. |
+| Seed preservation | `db/verify-preservation.ts` passed all four preservation checks and restored the original values. |
+
+### Earlier implementation-time verification
+
 | Check | Result |
 |---|---|
 | NestJS build | Passed |
@@ -215,9 +245,25 @@ Category create, effective update, and delete, plus review moderation, write an 
 | Isolated Compose startup | Migrations and seeding completed successfully. Fresh fixture counts matched all nine users, five categories, 20 products, and 15 reviews. |
 | Normal Compose startup | The diagnostic, public settings, categories, and product list returned 200 on port 3000. PostgreSQL reported 18 application tables, five applied migrations, and 14 custom checks. |
 
-The recorded Jest runs had zero failures or skips. The normal development volume contained 13 existing accounts at smoke-test time. The isolated seed integrity and preservation scripts passed. A separate restart and seed check confirmed that deactivation, product edits, category renames and deletion, review deletion, and Module B role and settings changes persisted. Cart references, wallets, and order snapshots matched their pre-restart state. The seed uses the retained fixed product IDs as the initialization signal. Manual removal of those IDs falls outside the logical product lifecycle used by the API.
+The implementation-time Jest runs recorded zero failures or skips. The normal development volume contained 13 existing accounts at that smoke test. An isolated Mailpit check completed password recovery while the public catalog returned 503. The catalog-specific restart-and-reseed checks are recorded separately below.
 
-The isolated Mailpit check also completed password recovery while public catalog routes returned 503.
+### Catalog seed and restart evidence
+
+The catalog seed takes a PostgreSQL transaction-level advisory lock and checks all 20 fixed fixture product IDs. If all are present, it skips the catalog and review upserts. If any are missing, it upserts the fixture categories by name, products by fixed ID, and reviews by author and product in a single transaction. The identity, coupon, order history, and settings seed steps run separately. The product IDs are the only initialization signal. Manually removing a fixture product can trigger initialization again and restore missing fixture categories or reviews. A legacy seed interrupted after all 20 products were written may be treated as initialized even if reviews were never seeded.
+
+The implementation-time check confirmed that catalog mutations, Module B role and setting changes, cart links, wallets, and order snapshots survived restart and reseeding. The documentation review reproduced that check at `56d1519` using the fresh `vulnmart-module-c-doc-review` Compose project on loopback ports 13002 and 15435. After applying mutations through the API, the review recreated the `migrate`, `api`, and `web` containers with `up -d --force-recreate migrate api web`, retaining the same PostgreSQL volume. The seed job completed before the API and database assertions.
+
+| Check | Observed after reseeding |
+|---|---|
+| Product edits and deactivation | The owner endpoint returned fixture product `70000000-0000-4000-8000-000000000001` with name `Edited fixture 6f491f2b`, price `4321.99`, stock `7`, `isActive: false`, and the original seller ID. The public detail returned 404. |
+| Category edit | The original Electronics category ID retained the name `Retained electronics 6f491f2b`. A lookup for the exact old name returned no row. |
+| Category deletion | The four Books products kept their new category assignment. The deleted category ID and the original `Books` name were absent after reseeding. |
+| Review deletion | Review `ccfdaa3b-b233-4635-901a-a1c92dfa9079` was absent and the deleted author/product pair matched zero rows. |
+| Existing data and Module B changes | The cart item matched its previous record. All ten order items and all nine wallets matched their snapshots. The changed role remained `SELLER` and registration remained disabled. |
+
+After the isolated fixture baseline was restored, `db/verify-seed.ts` and `db/verify-preservation.ts` both passed. The documentation review reran the persistence checks above. The earlier Mailpit and normal development smoke checks retain their implementation-time provenance.
+
+### Reproduce the automated checks
 
 The catalog and Module B regression suites use separate PostgreSQL volumes. From the repository root, start the catalog stack on its loopback-only verification ports.
 
