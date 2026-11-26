@@ -38,13 +38,25 @@ See the [Module B API contract](docs/module-b-api.md) and [Module B threat contr
 
 | Milestone | Status |
 |---|---|
-| Backend complete | All 17 approved catalog routes implemented at `56d1519` on `feature/backend-catalog`, based on `main` at `e45dd43` |
+| Backend merged | All 17 approved catalog routes merged into `main` at `1ff2381` in PR #5 |
 | Backend independently verified | NestJS build succeeded and 74/74 automated tests passed with zero failures or skips. Both isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
 | Frontend and API integration | Pending teammate work |
 | Assigned educational scenarios | Pending teammate work and review |
 | Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
 
-The backend defines 40 routes: 12 for Module A, 10 for Module B, 17 for Module C, and the database diagnostic at `/api/`. The catalog uses the existing 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. See the [catalog API contract](docs/module-c-api.md), [independent verification and reseed evidence](docs/module-c-api.md#verification), and [Module C threat controls](docs/module-c-threat-controls.md).
+See the [catalog API contract](docs/module-c-api.md), [independent verification and reseed evidence](docs/module-c-api.md#verification), and [Module C threat controls](docs/module-c-threat-controls.md).
+
+### Module D — Transactions
+
+| Milestone | Status |
+|---|---|
+| Backend complete | All 10 approved transaction routes on `feature/backend-transactions` |
+| Implementation-time verification | NestJS build, 62 unit tests, and 23 end-to-end tests passed. The end-to-end run includes eight Module D tests, 14 Module B and C regressions, and the database diagnostic. |
+| Frontend and API integration | Pending teammate work |
+| Assigned educational scenarios | Pending teammate work and review |
+| Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
+
+The backend defines 50 routes across Modules A–D, including the database diagnostic at `/api/`. The database has 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. See the [transactions API and verification record](docs/module-d-api.md) and [Module D threat controls](docs/module-d-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 
@@ -179,8 +191,8 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ## Next tasks
 
-1. Continue backend work on Modules D–F. Apply the maintenance guard to designated commerce and file routes as they are added.
-2. Implement and integrate the administration and catalog UI using the [Module B API contract](docs/module-b-api.md) and [Module C API contract](docs/module-c-api.md).
+1. Continue backend work on Modules E and F. Apply the maintenance guard to designated file routes as they are added.
+2. Implement and integrate the administration, catalog, and transactions UI using the [Module B API contract](docs/module-b-api.md), [Module C API contract](docs/module-c-api.md), and [Module D API contract](docs/module-d-api.md).
 3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
 
@@ -194,9 +206,9 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ### Frontend teammate: start here
 
-Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the account milestone and Module B backend. The catalog contract applies to `feature/backend-catalog`.
+Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the account milestone and the Module B and C backends. The transaction contract applies to `feature/backend-transactions`.
 
-To start administration frontend work, create a branch from updated `main` as shown below. For catalog integration, run a checkout containing the Module C backend.
+To start administration or catalog frontend work, create a branch from updated `main` as shown below. For transaction integration, run a checkout containing the Module D backend.
 
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
@@ -242,7 +254,7 @@ git commit -m "feat(module): describe change"
 git push -u origin feature/your-task
 ```
 
-Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module C API contract](docs/module-c-api.md#verification) documents the isolated live Compose suites. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
+Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module D verification instructions](docs/module-d-api.md#verification) document the isolated live Compose suites. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
 
 ## Definition of done
 

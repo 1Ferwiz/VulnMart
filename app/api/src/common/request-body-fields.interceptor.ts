@@ -21,7 +21,7 @@ export class RequestBodyFieldsInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
     const body: unknown = request.body;
     if (
-      ['POST', 'PATCH'].includes(request.method) &&
+      ['POST', 'PUT', 'PATCH'].includes(request.method) &&
       body !== null &&
       typeof body === 'object'
     ) {

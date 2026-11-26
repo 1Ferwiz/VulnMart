@@ -1,0 +1,45 @@
+import { OrderStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+
+import { moneyFormat } from '../money';
+
+export class CartQuantityDto {
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  quantity!: number;
+}
+
+export class WalletTransferDto {
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_]{3,30}$/)
+  recipientUsername!: string;
+
+  @IsString()
+  @Matches(moneyFormat)
+  amount!: string;
+}
+
+export class CheckoutDto {
+  @ValidateIf((_dto, value: unknown) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
+  @IsString()
+  @Matches(/^[A-Z0-9_-]{1,64}$/)
+  couponCode?: string;
+}
+
+export class OrderStatusDto {
+  @IsEnum(OrderStatus)
+  status!: OrderStatus;
+}

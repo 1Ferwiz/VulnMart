@@ -109,14 +109,14 @@ The update and its audit event are committed together. On `401`, clear client au
 
 ## Audit history
 
-`GET /api/v1/admin/audit-logs` returns approved Module B and Module C events by `createdAt` descending, then `id` descending. The `page` and `limit` parameters use the same defaults and bounds as the user list.
+`GET /api/v1/admin/audit-logs` returns approved Module B, C, and D events by `createdAt` descending, then `id` descending. The `page` and `limit` parameters use the same defaults and bounds as the user list.
 
 | Optional parameter | Accepted values |
 |---|---|
-| `action` | `ADMIN_USER_ROLE_CHANGED`, `ADMIN_USER_BANNED`, `ADMIN_USER_UNBANNED`, `ADMIN_SETTING_UPDATED`, `ADMIN_CATEGORY_CREATED`, `ADMIN_CATEGORY_UPDATED`, `ADMIN_CATEGORY_DELETED`, `ADMIN_REVIEW_DELETED` |
+| `action` | `ADMIN_USER_ROLE_CHANGED`, `ADMIN_USER_BANNED`, `ADMIN_USER_UNBANNED`, `ADMIN_SETTING_UPDATED`, `ADMIN_CATEGORY_CREATED`, `ADMIN_CATEGORY_UPDATED`, `ADMIN_CATEGORY_DELETED`, `ADMIN_REVIEW_DELETED`, `ADMIN_ORDER_STATUS_CHANGED` |
 | `actorId` | Administrator UUID |
-| `entityType` | `USER`, `SITE_SETTING`, `CATEGORY`, or `REVIEW` |
-| `entityId` | Exact identifier, 1–254 characters without control characters. Use the user, category, or review UUID as returned by the API, or the setting key. |
+| `entityType` | `USER`, `SITE_SETTING`, `CATEGORY`, `REVIEW`, or `ORDER` |
+| `entityId` | Exact identifier, 1–254 characters without control characters. Use the user, category, review, or order UUID as returned by the API, or the setting key. |
 | `from`, `to` | Inclusive ISO 8601 bounds. Use a calendar date (`2026-11-26`) or a timestamp with at least hours and minutes, optional seconds and up to three fractional digits for seconds, and `Z` or a numeric offset. For example, use `2026-11-26T12:00:00.000Z`. A date alone represents midnight UTC. `from` must be on or before `to`. |
 
 URL-encode timestamp offsets. For a range covering a whole day, supply the date for `from` and the last millisecond of that day in the intended time zone for `to`.
@@ -142,7 +142,7 @@ URL-encode timestamp offsets. For a range covering a whole day, supply the date 
 
 `actorId` and `actor` may both be null. Otherwise, `actor.username` is the current username. `ipAddress` is a string or null. For ban or unban events, `details` contains `previousIsBanned`, `newIsBanned`, and an optional `reason`. For setting updates, `details` contains `previousValue` and `newValue`. A legacy setting value that fails validation is represented as null in the audit metadata when replaced. Audit history is read-only.
 
-The shared viewer includes the following catalog events. Category descriptions may be null. See the [Module C audit contract](module-c-api.md#administrative-audit).
+The shared viewer includes the following catalog and order events. Category descriptions may be null. See the [Module C audit contract](module-c-api.md#administrative-audit) and [Module D fulfillment contract](module-d-api.md#orders-and-fulfillment).
 
 | Action | Entity type | `entityId` | `details` |
 |---|---|---|---|
@@ -150,6 +150,7 @@ The shared viewer includes the following catalog events. Category descriptions m
 | `ADMIN_CATEGORY_UPDATED` | `CATEGORY` | Category UUID | `previousValue` and `newValue`, each with `name` and `description` |
 | `ADMIN_CATEGORY_DELETED` | `CATEGORY` | Category UUID | Last `name` and `description` |
 | `ADMIN_REVIEW_DELETED` | `REVIEW` | Review UUID | `productId` and `authorId` UUIDs, and integer `rating` |
+| `ADMIN_ORDER_STATUS_CHANGED` | `ORDER` | Order UUID | `previousStatus` and `newStatus` |
 
 ## Administrative settings
 
@@ -172,7 +173,7 @@ To update a setting, send `{"value":{...}}` with all fields for that key. The ob
 | `marketplace.branding` | `{ "name": "VulnMart", "tagline": "Your marketplace for everything" }` | Both strings require non-whitespace text. Name is at most 100 characters and tagline at most 250. Angle brackets and control characters are rejected. |
 | `registration.policy` | `{ "enabled": false }` | A strict boolean. When false, `POST /api/v1/auth/register` returns `403` with `Registration is disabled`. Existing account, login, and password recovery flows remain available. |
 | `commerce.currency` | `{ "code": "EGP", "symbol": "EGP" }` | Read-only. PATCH returns `409`. Use the code and symbol for display. |
-| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. The public endpoint reflects it after the write commits. Public catalog routes, authorized seller operations, and customer review writes return `503` during maintenance. Administration, account and recovery routes, and public settings remain available. Commerce and file enforcement are deferred to Modules D and E. |
+| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. The public endpoint reflects it after the write commits. Protected catalog, cart, checkout, order read, invoice, and wallet routes return `503` during maintenance. Administration, account and recovery routes, and public settings remain available. File enforcement is deferred to Module E. |
 
 A write with identical value and different JSON property order still returns the current setting without changing `updatedAt` or adding an audit event. Unsupported keys and missing rows return `404`.
 

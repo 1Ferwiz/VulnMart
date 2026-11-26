@@ -6,7 +6,7 @@ import {
 import type { Prisma, Role } from '@prisma/client';
 
 import { PrismaService } from '../../infrastructure/database/prisma.service';
-import { lockValidSession } from '../auth/account-state';
+import { lockActiveAccounts, lockValidSession } from '../auth/account-state';
 import type { AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 
 export function catalogActor(request: AuthenticatedRequest) {
@@ -27,11 +27,7 @@ export class CatalogAccessService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       // Lock the account before the session and catalog rows, as in account mutations.
-      const [account] = await tx.$queryRaw<{ role: Role }[]>`
-        SELECT role FROM "User"
-        WHERE id = ${actor.id}::uuid AND NOT "isBanned" AND "deletedAt" IS NULL
-        FOR SHARE
-      `;
+      const [account] = await lockActiveAccounts(tx, [actor.id]);
       if (!account) throw new UnauthorizedException('Account unavailable');
       await lockValidSession(tx, actor.id, actor.sessionId);
       if (account.role !== role)
