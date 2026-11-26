@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { PasswordService } from './services/password.service';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import type { SettingsPolicyService } from '../settings/settings-policy.service';
 
 describe('AuthService - Registration', () => {
   const createdAt = new Date('2026-11-24T12:00:00Z');
@@ -57,9 +58,12 @@ describe('AuthService - Registration', () => {
     verify: jest.fn(),
   };
 
+  const settingsPolicy = { assertRegistrationEnabled: jest.fn() };
+
   const service = new AuthService(
     mockPrisma as unknown as PrismaService,
     mockPasswordService as unknown as PasswordService,
+    settingsPolicy as unknown as SettingsPolicyService,
   );
 
   const dto: RegisterDto = {
@@ -79,6 +83,12 @@ describe('AuthService - Registration', () => {
     mockPasswordService.hash.mockResolvedValue(
       '$argon2id$mockhash',
     );
+  });
+
+  it('does not create an account when registration is disabled', async () => {
+    settingsPolicy.assertRegistrationEnabled.mockRejectedValueOnce(new ForbiddenException());
+    await expect(service.register(dto)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(userCreate).not.toHaveBeenCalled();
   });
 
   it('creates a CUSTOMER with a wallet and cart', async () => {

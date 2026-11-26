@@ -4,9 +4,16 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
-import { activeAccount, invalidateResetTokens } from '../account-state';
+import {
+  activeAccount,
+  invalidateResetTokens,
+  lockActiveAccount,
+  lockAdministratorChanges,
+  requireAnotherActiveAdministrator,
+  revokeUserSessions,
+} from '../account-state';
 import { UpdateProfileDto } from '../dto/profile.dto';
 import { PasswordService } from './password.service';
 
@@ -41,17 +48,27 @@ export class ProfileService {
         : await this.verifyCurrentPassword(userId, dto.currentPassword);
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.update({
-          where: { id: userId, ...activeAccount, passwordHash },
-          // [VULN:E29] (T02) role passes straight into the update payload.
-          data: { username, email, role },
-          select: profileFields,
-        });
-        if (email !== undefined)
-          await invalidateResetTokens(tx, userId, new Date());
-        return user;
-      });
+      return await this.prisma.$transaction(
+        async (tx) => {
+          if (role !== undefined) {
+            await lockAdministratorChanges(tx);
+            const account = await lockActiveAccount(tx, userId);
+            if (account?.role === Role.ADMIN && role !== Role.ADMIN) {
+              await requireAnotherActiveAdministrator(tx, userId);
+            }
+          }
+          const user = await tx.user.update({
+            where: { id: userId, ...activeAccount, passwordHash },
+            // [VULN:E29] (T02) role passes straight into the update payload.
+            data: { username, email, role },
+            select: profileFields,
+          });
+          if (email !== undefined)
+            await invalidateResetTokens(tx, userId, new Date());
+          return user;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      );
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002')
@@ -70,22 +87,30 @@ export class ProfileService {
       userId,
       currentPassword,
     );
-    await this.prisma.$transaction(async (tx) => {
-      const now = new Date();
-      const result = await tx.user.updateMany({
-        where: { id: userId, ...activeAccount, passwordHash },
-        data: { deletedAt: now, avatarUrl: null },
-      });
-      if (result.count !== 1)
-        throw new ConflictException('Account changed; please retry');
+    await this.prisma.$transaction(
+      async (tx) => {
+        await lockAdministratorChanges(tx);
+        const account = await lockActiveAccount(tx, userId);
+        if (!account || account.passwordHash !== passwordHash) {
+          throw new ConflictException('Account changed; please retry');
+        }
+        if (account.role === Role.ADMIN) {
+          await requireAnotherActiveAdministrator(tx, userId);
+        }
+        const now = new Date();
+        const result = await tx.user.updateMany({
+          where: { id: userId, ...activeAccount, passwordHash },
+          data: { deletedAt: now, avatarUrl: null },
+        });
+        if (result.count !== 1)
+          throw new ConflictException('Account changed; please retry');
 
-      await tx.userAvatar.deleteMany({ where: { userId } });
-      await tx.passwordResetToken.deleteMany({ where: { userId } });
-      await tx.session.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: now },
-      });
-    });
+        await tx.userAvatar.deleteMany({ where: { userId } });
+        await tx.passwordResetToken.deleteMany({ where: { userId } });
+        await revokeUserSessions(tx, userId, now);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   }
 
   private async verifyCurrentPassword(
