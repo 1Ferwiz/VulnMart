@@ -22,7 +22,7 @@ import { AdminAuditService } from './admin-audit.service';
 import { AdminDashboardService } from './admin-dashboard.service';
 import { AdminSettingsService } from './admin-settings.service';
 import { AdminUsersService } from './admin-users.service';
-import { AdminBodyInterceptor } from './dto/admin-body.interceptor';
+import { RequestBodyFieldsInterceptor } from '../../common/request-body-fields.interceptor';
 import { ListAuditLogsDto } from './dto/audit-logs.dto';
 import { UpdateSettingDto } from './dto/settings.dto';
 import { ListUsersDto, UpdateBanDto, UpdateRoleDto } from './dto/users.dto';
@@ -34,7 +34,7 @@ function adminActor(request: AuthenticatedRequest): AdminActor {
 
 @Controller('v1/admin')
 @UseGuards(SessionAuthGuard, RolesGuard, AuthOriginGuard)
-@UseInterceptors(AdminBodyInterceptor)
+@UseInterceptors(RequestBodyFieldsInterceptor)
 @Roles([Role.ADMIN])
 export class AdminController {
   constructor(

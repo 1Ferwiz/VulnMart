@@ -109,14 +109,14 @@ The update and its audit event are committed together. On `401`, clear client au
 
 ## Audit history
 
-`GET /api/v1/admin/audit-logs` returns Module B events by `createdAt` descending, then `id` descending. The `page` and `limit` parameters use the same defaults and bounds as the user list.
+`GET /api/v1/admin/audit-logs` returns approved Module B and Module C events by `createdAt` descending, then `id` descending. The `page` and `limit` parameters use the same defaults and bounds as the user list.
 
 | Optional parameter | Accepted values |
 |---|---|
-| `action` | `ADMIN_USER_ROLE_CHANGED`, `ADMIN_USER_BANNED`, `ADMIN_USER_UNBANNED`, `ADMIN_SETTING_UPDATED` |
+| `action` | `ADMIN_USER_ROLE_CHANGED`, `ADMIN_USER_BANNED`, `ADMIN_USER_UNBANNED`, `ADMIN_SETTING_UPDATED`, `ADMIN_CATEGORY_CREATED`, `ADMIN_CATEGORY_UPDATED`, `ADMIN_CATEGORY_DELETED`, `ADMIN_REVIEW_DELETED` |
 | `actorId` | Administrator UUID |
-| `entityType` | `USER` or `SITE_SETTING` |
-| `entityId` | Exact identifier, 1–254 characters without control characters. Use the user UUID as returned by the API or the setting key. |
+| `entityType` | `USER`, `SITE_SETTING`, `CATEGORY`, or `REVIEW` |
+| `entityId` | Exact identifier, 1–254 characters without control characters. Use the user, category, or review UUID as returned by the API, or the setting key. |
 | `from`, `to` | Inclusive ISO 8601 bounds. Use a calendar date (`2026-11-26`) or a timestamp with at least hours and minutes, optional seconds and up to three fractional digits for seconds, and `Z` or a numeric offset. For example, use `2026-11-26T12:00:00.000Z`. A date alone represents midnight UTC. `from` must be on or before `to`. |
 
 URL-encode timestamp offsets. For a range covering a whole day, supply the date for `from` and the last millisecond of that day in the intended time zone for `to`.
@@ -142,6 +142,15 @@ URL-encode timestamp offsets. For a range covering a whole day, supply the date 
 
 `actorId` and `actor` may both be null. Otherwise, `actor.username` is the current username. `ipAddress` is a string or null. For ban or unban events, `details` contains `previousIsBanned`, `newIsBanned`, and an optional `reason`. For setting updates, `details` contains `previousValue` and `newValue`. A legacy setting value that fails validation is represented as null in the audit metadata when replaced. Audit history is read-only.
 
+The shared viewer includes the following catalog events. Category descriptions may be null. See the [Module C audit contract](module-c-api.md#administrative-audit).
+
+| Action | Entity type | `entityId` | `details` |
+|---|---|---|---|
+| `ADMIN_CATEGORY_CREATED` | `CATEGORY` | Category UUID | `name` and `description` |
+| `ADMIN_CATEGORY_UPDATED` | `CATEGORY` | Category UUID | `previousValue` and `newValue`, each with `name` and `description` |
+| `ADMIN_CATEGORY_DELETED` | `CATEGORY` | Category UUID | Last `name` and `description` |
+| `ADMIN_REVIEW_DELETED` | `REVIEW` | Review UUID | `productId` and `authorId` UUIDs, and integer `rating` |
+
 ## Administrative settings
 
 `GET /api/v1/admin/settings` returns `{ "data": Setting[] }` with the existing supported settings ordered by key. `GET /api/v1/admin/settings/:key` and `PATCH /api/v1/admin/settings/:key` return one `Setting` object. Every setting includes `key`, `value`, `description` (string or null), `editable` (boolean), and `updatedAt`. The registration setting uses this shape.
@@ -163,7 +172,7 @@ To update a setting, send `{"value":{...}}` with all fields for that key. The ob
 | `marketplace.branding` | `{ "name": "VulnMart", "tagline": "Your marketplace for everything" }` | Both strings require non-whitespace text. Name is at most 100 characters and tagline at most 250. Angle brackets and control characters are rejected. |
 | `registration.policy` | `{ "enabled": false }` | A strict boolean. When false, `POST /api/v1/auth/register` returns `403` with `Registration is disabled`. Existing account, login, and password recovery flows remain available. |
 | `commerce.currency` | `{ "code": "EGP", "symbol": "EGP" }` | Read-only. PATCH returns `409`. Use the code and symbol for display. |
-| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. The public endpoint reflects it after the write commits. HTTP enforcement is deferred until Modules C–E attach `MaintenanceGuard` to designated catalog, commerce, and file routes. Those guarded routes will return `503` during maintenance. Admin, account, recovery, and public settings stay available. |
+| `maintenance.mode` | `{ "enabled": true }` | A strict boolean. The public endpoint reflects it after the write commits. Public catalog routes, authorized seller operations, and customer review writes return `503` during maintenance. Administration, account and recovery routes, and public settings remain available. Commerce and file enforcement are deferred to Modules D and E. |
 
 A write with identical value and different JSON property order still returns the current setting without changing `updatedAt` or adding an audit event. Unsupported keys and missing rows return `404`.
 
@@ -194,6 +203,10 @@ When settings rows are missing, the endpoint uses the defaults shown. A malforme
 The independent run reported zero failed or skipped tests. The end-to-end total includes the diagnostic smoke test and six live Module B checks. The live checks cover all nine admin routes, the public settings endpoint, role and origin enforcement, safe user and actor results, session and reset-token invalidation, concurrent administrator changes, audit rollback, and settings behavior.
 
 Earlier backend verification confirmed that fixture role and registration changes survived container recreation and reseeding, with identical cart, wallet, product, review, order, and order-item records before and after. The existing seed integrity and preservation scripts passed. A separate Mailpit check completed password recovery while registration was disabled and maintenance was enabled. Live checks also confirmed expired-session rejection and null actor fields for events without an actor.
+
+### Module C regression run
+
+The subsequent independent run on `feature/backend-catalog` at `56d1519` passed all six Module B live regression tests. They were part of the 15/15 end-to-end tests across three suites, with zero failures or skips. The Module B historical results above remain the standalone verification record. See the [catalog verification results](module-c-api.md#verification).
 
 ## Reproduce the end-to-end checks
 

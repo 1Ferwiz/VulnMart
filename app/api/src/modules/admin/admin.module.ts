@@ -11,6 +11,7 @@ import { AdminController } from './admin.controller';
 
 @Module({
   imports: [AuthModule, AuditModule],
+  exports: [AdminAccessService],
   controllers: [AdminController],
   providers: [
     AdminAccessService,
