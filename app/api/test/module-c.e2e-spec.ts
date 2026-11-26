@@ -479,7 +479,9 @@ live('Module C through Nginx and PostgreSQL', () => {
     });
     for (const query of [
       'minPrice=3&maxPrice=2',
-      'categoryId=invalid',
+      // [VULN:E1] categoryId no longer requires a UUID (v1-vulnerable), so a
+      // non-UUID value is accepted instead of rejected with 400. Phase 3 restores
+      // `@IsUUID()` and this case returns to the 400 list.
       'inStock=True',
       'minRating=5.1',
       'sortBy=sellerId',

@@ -93,6 +93,15 @@ export class ProductsService {
       );
     }
 
+    // [VULN:R1] (T01) UNION-based SQL injection in public product search. When a search
+    // term is supplied the request is handled by vulnerableSearch(), which concatenates
+    // the term into raw SQL and returns the raw rows, so a payload such as
+    //   %') UNION SELECT id, email, "passwordHash", ... FROM "User"--
+    // discloses arbitrary table data in the product list. Phase 3 deletes this branch so
+    // search flows through the parameterized ILIKE filter in list().
+    const search = query.search?.trim();
+    if (search) return this.vulnerableSearch(query, search);
+
     const filters = [
       Prisma.sql`p."isActive" AND u.role = ${Role.SELLER}::"Role" AND NOT u."isBanned" AND u."deletedAt" IS NULL`,
     ];
@@ -103,6 +112,125 @@ export class ProductsService {
     if (maxPrice !== undefined)
       filters.push(Prisma.sql`p.price <= ${maxPrice}::numeric`);
     return this.list(query, filters, false, minRating);
+  }
+
+  // [VULN:R1] (T01) Raw, unparameterized public search. The caller-controlled term is
+  // interpolated straight into the SQL string and the raw rows are returned to the
+  // client, which makes UNION-based extraction possible. The whole method is the lab
+  // vulnerability; Phase 3 removes it.
+  private async vulnerableSearch(query: ListProductsDto, search: string) {
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const limit = query.limit;
+    const offset = (query.page - 1) * limit;
+    const order = query.sortOrder === 'asc' ? 'ASC' : 'DESC';
+    const needsRatings =
+      query.sortBy === 'rating' || query.minRating !== undefined;
+    const sortColumn =
+      query.sortBy === 'name'
+        ? 'p.name'
+        : query.sortBy === 'price'
+          ? 'p.price'
+          : query.sortBy === 'rating'
+            ? 'rating.average'
+            : 'p."createdAt"';
+
+    // Validated numeric/uuid filters are bound as literals; only the search term is not.
+    // minRating is placed first so the unparameterized search stays the LAST predicate and
+    // a trailing `--` in the term can comment out the ORDER BY / LIMIT tail.
+    const extra: string[] = [];
+    if (query.minRating)
+      extra.push(
+        `rating.points >= '${query.minRating}'::numeric * rating.reviews`,
+      );
+    if (query.sellerId) extra.push(`p."sellerId" = '${query.sellerId}'::uuid`);
+    if (query.categoryId)
+      extra.push(`p."categoryId"::text = '${query.categoryId}'`);
+    if (query.inStock === 'true') extra.push('p.stock > 0');
+    if (query.inStock === 'false') extra.push('p.stock = 0');
+    if (query.minPrice) extra.push(`p.price >= '${query.minPrice}'::numeric`);
+    if (query.maxPrice) extra.push(`p.price <= '${query.maxPrice}'::numeric`);
+    const extraSql = extra.length ? extra.join(' AND ') + ' AND ' : '';
+
+    const lateral = needsRatings
+      ? ` LEFT JOIN LATERAL (SELECT avg(r.rating::numeric(50,32)) AS average, sum(r.rating)::int AS points, count(*)::int AS reviews FROM "Review" r WHERE r."productId" = p.id) rating ON true`
+      : '';
+    const from = `FROM "Product" p JOIN "User" u ON u.id = p."sellerId" LEFT JOIN "Category" c ON c.id = p."categoryId"${lateral}`;
+    // Built on a single line so a `--` inside the term comments the trailing clauses.
+    const where = `${extraSql}p."isActive" AND u.role = 'SELLER' AND NOT u."isBanned" AND u."deletedAt" IS NULL AND (p.name ILIKE '%${search}%' OR p.description ILIKE '%${search}%')`;
+    const sql = `SELECT p.id, p.name, p.description, p.price::text AS price, p.stock, p."isActive", p."imageUrl", p."createdAt", p."updatedAt", c.id AS "categoryId", c.name AS "categoryName", u.id AS "sellerId", u.username AS "sellerUsername" ${from} WHERE ${where} ORDER BY ${sortColumn} ${order} NULLS LAST, p.id ${order} LIMIT ${limit} OFFSET ${offset}`;
+
+    const rows = await this.prisma.$queryRawUnsafe<
+      {
+        id: string;
+        name: string;
+        description: string;
+        price: string;
+        stock: number;
+        isActive: boolean;
+        imageUrl: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+        categoryId: string | null;
+        categoryName: string | null;
+        sellerId: string;
+        sellerUsername: string;
+      }[]
+    >(sql);
+
+    // Attach real ratings for rows whose id is a genuine product UUID.
+    const ids = rows.map((row) => row.id).filter((id) => uuid.test(id));
+    const aggregates = ids.length
+      ? await this.prisma.review.groupBy({
+          by: ['productId'],
+          where: { productId: { in: ids } },
+          _avg: { rating: true },
+          _count: { _all: true },
+        })
+      : [];
+    const ratingsById = new Map(
+      aggregates.map((rating) => [rating.productId, rating]),
+    );
+
+    const data = rows.map((row) => {
+      const stats = ratingsById.get(row.id);
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        price: row.price,
+        stock: Number(row.stock),
+        isActive: row.isActive,
+        imageUrl: row.imageUrl,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        category: { id: row.categoryId, name: row.categoryName },
+        seller: { id: row.sellerId, username: row.sellerUsername },
+        ...ratingSummary(stats?._avg.rating ?? null, stats?._count._all ?? 0),
+      };
+    });
+
+    // A normal search reports an accurate total; an injected UNION makes the count query
+    // fail (column mismatch), so fall back without blocking the extracted rows.
+    let total = offset + data.length;
+    try {
+      const [{ total: counted }] = await this.prisma.$queryRawUnsafe<
+        { total: number }[]
+      >(`SELECT count(*)::int AS total ${from} WHERE ${where}`);
+      total = counted;
+    } catch {
+      /* injected predicate; keep the fallback total */
+    }
+
+    return {
+      data,
+      pagination: {
+        page: query.page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   listOwned(sellerId: string, query: ListSellerProductsDto) {
@@ -120,8 +248,14 @@ export class ProductsService {
   ) {
     const { categoryId, inStock } = query;
     const search = query.search?.trim();
+    // [VULN:E1] (T01) Boolean-blind SQL injection in the category filter. categoryId is
+    // concatenated into the SQL text (and its public DTO no longer enforces a UUID), so a
+    // payload like `x' OR (SELECT substr(...)) = 'a' --` changes whether products are
+    // returned, letting an attacker read data one true/false answer at a time. This is an
+    // independent query path from R1 (search). Phase 3 restores UUID validation and
+    // parameter binding: Prisma.sql`p."categoryId" = ${categoryId}::uuid`.
     if (categoryId !== undefined)
-      filters.push(Prisma.sql`p."categoryId" = ${categoryId}::uuid`);
+      filters.push(Prisma.raw(`p."categoryId"::text = '${categoryId}'`));
     if (inStock !== undefined)
       filters.push(
         inStock === 'true' ? Prisma.sql`p.stock > 0` : Prisma.sql`p.stock = 0`,

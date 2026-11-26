@@ -127,8 +127,14 @@ runAgainstCompose('Module B through Nginx and PostgreSQL', () => {
     ];
     for (const path of routes) {
       await send(`/admin${path}`, 401);
-      await send(`/admin${path}`, 403, { cookie: customer });
-      await send(`/admin${path}`, 403, { cookie: seller });
+      // [VULN:R7] GET /admin/users and /admin/users/:id are reachable by any
+      // authenticated role in the v1-vulnerable build (broken function-level
+      // authorization). The other admin reads stay ADMIN-only. Phase 3 restores 403
+      // for customer/seller on these two routes as well.
+      const userRead = path === '/users' || path === `/users/${targetId}`;
+      const nonAdminStatus = userRead ? 200 : 403;
+      await send(`/admin${path}`, nonAdminStatus, { cookie: customer });
+      await send(`/admin${path}`, nonAdminStatus, { cookie: seller });
       await send(`/admin${path}`, 200, { cookie: adminCookie });
     }
     for (const [path, body] of [
