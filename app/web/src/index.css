@@ -845,3 +845,87 @@ a:hover {
   padding: 0;
   border: none;
 }
+
+/* ---------- Commerce (Module D) ---------- */
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.85em;
+}
+.cart-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
+}
+.wallet-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .cart-layout,
+  .wallet-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.qty button {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+.qty button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.3rem 0;
+  font-size: 0.95rem;
+}
+.summary-row.total {
+  border-top: 1px solid var(--border);
+  margin-top: 0.4rem;
+  padding-top: 0.6rem;
+  font-size: 1.1rem;
+}
+.totals {
+  margin-top: 1rem;
+}
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: center;
+  padding: 0.5rem 0;
+}
+.balance-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.balance-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--price);
+  letter-spacing: -0.02em;
+}
+.amount-in {
+  color: var(--price);
+  font-weight: 600;
+}
+.amount-out {
+  color: var(--text);
+  font-weight: 600;
+}
