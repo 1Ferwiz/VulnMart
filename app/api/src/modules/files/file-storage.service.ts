@@ -29,6 +29,14 @@ export class FileStorageService {
     return readFile(this.path(key));
   }
 
+  // [VULN:E32] (T08) Reads a caller-supplied path joined to the storage root with neither
+  // the UUID-key validation nor a containment check, so `..` segments escape the storage
+  // directory and read arbitrary files on the server (e.g. ../../../../etc/passwd).
+  // Phase 3 removes this method; downloads use only the validated UUID key via read().
+  readUnsafe(relativePath: string) {
+    return readFile(join(this.root, relativePath));
+  }
+
   remove(key: string) {
     return this.removePath(this.path(key));
   }

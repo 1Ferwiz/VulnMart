@@ -1,8 +1,24 @@
 # VulnMart
 
-Advanced Cyber Security course project — Cairo University, Faculty of Engineering. A two-person team is building a marketplace for an authorized, isolated security laboratory. **Never deploy this application publicly, expose it through tunnels, or use real personal/payment data.**
+Advanced Cyber Security course project — Cairo University, Faculty of Engineering. A two-person team built a marketplace for an authorized, isolated security laboratory. **Never deploy this application publicly, expose it through tunnels, or use real personal/payment data.**
+
+## Team
+
+| Name | Student code | Responsibilities |
+|---|---|---|
+| Alfred Hany Ferwiz | 1230344 | Backend — all NestJS modules A–F, PostgreSQL/Prisma, migrations and seed, auth/authorization, API contracts, Swagger, backend tests and Docker integration |
+| Dani Fadi Farouk | 1230181 | Frontend — all React/TypeScript UI for modules A–F, routing, components, client state, API integration, responsive layouts and web Docker integration |
+
+Both members designed and implemented the 20 lab vulnerabilities together — Alfred the
+backend root causes, Dani the frontend ones — and verified them exploitable.
 
 ## Current checkpoint
+
+All six modules (A–F) are integrated: every backend is implemented, the full React UI is
+built and responsive, and all **20 planned lab vulnerabilities** are implemented, tagged in
+source with `// [VULN:<id>]`, and verified exploitable on the Docker stack. Backend unit
+suite: 66/66. See [Security lab — vulnerabilities](#security-lab--vulnerabilities) for the
+full inventory, code locations, and app locations.
 
 ### Database and infrastructure foundation
 
@@ -10,61 +26,43 @@ The current schema has 18 application tables, five migrations, and 14 custom Pos
 
 ### Module A — Accounts and Authentication
 
-Backend, account UI, and assigned educational scenarios were integrated and merged into `main` at `1b1b803`. The integrated milestone includes the following features.
-
-- Customer registration with transactional wallet and cart creation.
-- Username/email login with Argon2id credential verification.
-- Database-backed opaque cookie sessions and session authentication guard.
-- Protected current-user endpoint, logout and logout-all.
-- Change password with current-password verification, transactional password update and existing session revocation.
-- Forgot password with Docker-internal Mailpit delivery, single-use reset tokens and transactional credential reset.
-- Profile editing, authenticated avatar upload and retrieval, and password-confirmed soft account deletion.
-
-See the [account API contract](docs/module-a-api.md), the [integrated Module A implementation summary](docs/module-a-implementation.md), and the [Module A Phase 0 controls](docs/module-a-threat-controls.md).
+Registration (with transactional wallet and cart creation), username/email login with
+Argon2id, database-backed opaque cookie sessions and a session guard, protected current-user,
+logout and logout-all, change password with session revocation, emailed single-use password
+reset via the internal Mailpit service, profile editing, authenticated avatar upload and
+retrieval, and password-confirmed soft account deletion. The account UI is integrated.
 
 ### Module B — Roles and Administration
 
-| Milestone | Status |
-|---|---|
-| Backend merged | Nine guarded admin endpoints and one public configuration endpoint merged into `main` at `e45dd43` in PR #4 |
-| Backend independently verified | NestJS build, 55/55 unit tests, and 7/7 end-to-end tests passed, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. |
-| Integration | Administration UI and educational scenario merged in PR #7 at `3134619`. Manual browser and security scenario verification remain pending. |
-
-See the [Module B API contract](docs/module-b-api.md) and [Module B threat controls](docs/module-b-threat-controls.md).
+Three roles with seeded accounts; an admin dashboard with user/product/order counts, user
+listing and detail, role changes, ban/unban, an audit-log viewer, and administrative plus
+public site settings. Nine guarded admin endpoints and one public configuration endpoint. The
+admin UI is integrated.
 
 ### Module C — Catalog
 
-| Milestone | Status |
-|---|---|
-| Backend merged | All 17 approved catalog routes merged into `main` at `1ff2381` in PR #5 |
-| Backend independently verified | NestJS build succeeded and 74/74 automated tests passed with zero failures or skips. Both isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
-| Integration | Catalog UI and educational scenarios merged in PR #7 at `3134619`. Manual browser and security scenario verification remain pending. |
-
-See the [catalog API contract](docs/module-c-api.md), [independent verification and reseed evidence](docs/module-c-api.md#verification), and [Module C threat controls](docs/module-c-threat-controls.md).
+Public product browsing with search, filtering, sorting and pagination, product detail and
+reviews, seller-owned product CRUD, admin category and review moderation, and maintenance-mode
+enforcement. The catalog storefront and seller forms are integrated.
 
 ### Module D — Transactions
 
-| Milestone | Status |
-|---|---|
-| Backend merged | All 10 transaction routes merged in PR #6 at `e6c0415` |
-| Independently verified | At `dd2697d`, the NestJS build and all 85 automated tests passed with zero failures or skips. All three isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
-| Integration | Commerce UI and educational scenarios merged in PR #8 at `ab6d26c`. Manual browser and security scenario verification remain pending. |
-
-Fresh fixture wallets start at zero. An opt-in development CLI can fund the two eligible demo wallets. See the [transactions API and verification record](docs/module-d-api.md), [demo funding instructions](docs/module-d-api.md#development-demo-funding), and [Module D threat controls](docs/module-d-threat-controls.md).
+Cart, checkout, single-use coupons, order history and statuses, CSV invoices, wallet balance
+and ledger, user-to-user transfers, and admin order fulfillment. Fresh fixture wallets start
+at zero; an opt-in development CLI can fund the two eligible demo wallets. The cart, checkout,
+orders and wallet screens are integrated.
 
 ### Module E — Files and Data Management
 
-The integrated A–D baseline at `ab6d26c` passed independent API and frontend Docker builds and 85/85 automated tests with zero failures or skips. It defines 50 routes including the diagnostic.
-
-The Module E backend merged through PR #9 at `0f02d9e`. It adds seven upload, file manager, XML import, CSV export, and remote fetch routes. Independent verification at `3c591e1` passed the NestJS build and **94/94 automated tests** with no failures or skips. The review confirmed the existing database and the API-only `file_data` volume on normal Compose. The 23 dependency audit findings (19 moderate and four high) are deferred for separate assessment. See the [independent verification record](docs/module-e-api.md#module-e-independent-verification).
-
-Module E frontend integration and the assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated. See the [Module E API](docs/module-e-api.md) and [threat controls](docs/module-e-threat-controls.md).
+File upload, download and management, XML product import, CSV product export, and remote-URL
+fetch. The file-manager UI is integrated.
 
 ### Module F — REST API
 
-The Module F backend on `feature/backend-rest-api` exposes Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`. It adds one deprecated read, `GET /api/v0/admin/users`, which requires an active administrator session. There are **58 application operations** and **60 named endpoints** including the documentation. Swagger assets are excluded.
+The versioned `/api/v1` surface plus a deprecated `GET /api/v0/admin/users`, documented with
+Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`.
 
-All six functional backends (Modules A–F) are implemented and independently regression-tested. The run at `5c00450` passed **100/100 automated tests** across 15 suites with no failures or skips. Module E frontend integration, remaining educational scenario assessments, dedicated security verification, and manual browser verification including Swagger **Try it out** remain pending. Existing lint findings and 23 npm audit findings (19 moderate and four high) remain open. The original Phase 0 mapping is unavailable for complete verification. See the [Module F independent verification](docs/module-f-api.md#independent-verification).
+All six modules (A–F) are implemented and integrated — backends, the full React UI, and all 20 lab vulnerabilities, which are verified exploitable on the Docker stack. The backend unit suite passes 66/66. Swagger UI is available at `/api/docs`. (The e2e suite is subject to the login rate limit of 20 requests per minute, so run its suites individually rather than all at once.) The 23 npm audit findings (19 moderate, four high) are deferred for separate assessment.
 
 ## Getting started (Windows PowerShell)
 
@@ -73,9 +71,6 @@ Install Git, Docker Desktop with Linux containers and Compose v2, and optionally
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
-git switch main
-git fetch origin
-git merge --ff-only origin/main
 docker version
 docker compose version
 ```
@@ -101,6 +96,49 @@ Expected on a fresh database: `{ "message": "VulnMart API connected to PostgreSQ
 
 Stop with `docker compose down` (keeps database volume). Do not use `down -v` unless explicitly resetting disposable local data. Use `docker compose logs --tail=100 api` or `docker compose logs --tail=100 db` for troubleshooting. If port 3000 is occupied, stop the conflicting service. If startup fails, inspect `docker compose logs --tail=100 migrate`, `api`, and `web`; the API is gated on successful migration and seeding.
 
+## Security lab — vulnerabilities
+
+All 20 planned vulnerabilities are **intentional** and live in this build. Each has a
+distinct root cause tagged in source. List every one with:
+
+```powershell
+# from the repository root
+Select-String -Path app\api\src\*,app\web\src\* -Pattern "\[VULN:" -Recurse
+# (bash / git-bash:  grep -rn "\[VULN:" app/api/src app/web/src )
+```
+
+Threat codes: T01 injection · T02 access control · T03 business logic · T04 sessions ·
+T05 IDOR · T06 XSS · T07 CSRF · T08 files · T09 auth/enumeration · T10 server-side ·
+T11 data exposure · T12 redirect. API base `/api/v1` (legacy `/api/v0`); seed accounts use
+`VulnMartDemo123!`.
+
+| ID | Vulnerability (what) | Threat | Code location (file) | App location (endpoint · UI) | How to trigger |
+|---|---|---|---|---|---|
+| **R1** | UNION SQL injection in product search | T01 | `app/api/src/modules/catalog/products.service.ts` (`vulnerableSearch`) | `GET /products?search=` · storefront search box | `search=%') UNION SELECT id,email,"passwordHash",… FROM "User"--` → users' emails/hashes returned as products |
+| **E1** | Boolean-blind SQLi in category filter | T01 | `catalog/products.service.ts` (`list`), `catalog/dto/catalog-query.dto.ts` | `GET /products?categoryId=` · category chips | `categoryId=x' OR '1'='1` (20 results) vs `'1'='2'` (0) |
+| **R2** | Stored XSS in product reviews / descriptions | T06 | `app/web/src/features/catalog/ProductDetailPage.tsx` (`dangerouslySetInnerHTML`) | `POST /products/:id/reviews` · product detail page | Submit review body `<img src=x onerror=alert(document.cookie)>`, open product |
+| **E8** | Reflected XSS in search results | T06 | `app/web/src/features/catalog/ProductsPage.tsx` | storefront `/?search=` | Visit `/?search=<img src=x onerror=alert(1)>` |
+| **R3** | IDOR in order details / invoice | T05 | `transactions/orders.service.ts` (`get`) | `GET /orders/:id` and `/orders/:id/invoice` · order detail | Request another customer's order id while logged in |
+| **R4** | CSRF on profile update | T07 | `auth/account.controller.ts` (origin guard removed on PATCH) | `PATCH /auth/me` · account page | Cross-site `PATCH /auth/me` with a foreign `Origin` is accepted |
+| **R5** | Unrestricted file upload | T08 | `files/file-validation.ts`, `files/files.service.ts`, `files/files.controller.ts` | `POST /files` · file manager | Upload a public SVG/HTML with script → stored and served inline |
+| **R6** | Missing cookie flags + session survives logout | T04 | `auth/auth-http.ts`, `auth/auth.controller.ts` (logout) | login `Set-Cookie`, `POST /auth/logout` · header log-out | Cookie lacks HttpOnly/Secure; reuse the cookie after logout → still 200 |
+| **R7** | Broken function-level authz (user mgmt) | T02 | `admin/admin.controller.ts` (handler `@Roles` override) | `GET /admin/users`, `/admin/users/:id` · admin UI | Any logged-in customer reads the full user directory |
+| **R8** | Sensitive data exposure in `/me` | T11 | `auth/services/session.service.ts` | `GET /auth/me` · account "raw /me" is gone but field leaks | Response includes `passwordHash` and timestamps |
+| **E11** | Open redirect after login | T12 | `auth/auth.controller.ts` (`returnTo`) | `POST /auth/login` · login `returnTo` | `returnTo:"https://evil.example"` echoed back and followed |
+| **E16** | Username enumeration on login | T09 | `auth/auth.service.ts` | `POST /auth/login` · login form | Distinct "No account found" vs "Incorrect password" |
+| **E20** | Host-header password-reset poisoning | T09 | `auth/services/password-reset.service.ts`, `password-reset.controller.ts` | `POST /auth/forgot-password` · forgot-password | Send `Host: evil.test`; reset link in the email points there |
+| **E29** | Mass assignment of `role` | T02 | `auth/dto/profile.dto.ts`, `auth/services/profile.service.ts` | `PATCH /auth/me` · account page | `PATCH /auth/me {"role":"ADMIN"}` as a customer self-promotes |
+| **E31** | Legacy `/api/v0` missing authorization | T02 | `admin/legacy-admin-users.controller.ts` (guards removed) | `GET /api/v0/admin/users` · (Swagger `/api/docs`) | Anonymous `GET /api/v0/admin/users` dumps all users |
+| **E32** | Path traversal in file download | T08 | `files/file-storage.service.ts` (`readUnsafe`), `files/files.controller.ts` | `GET /files/:id?path=` · file manager | `GET /files/<uuid>?path=../../../../etc/passwd` (no auth) |
+| **E36** | SSRF in remote file fetch | T10 | `files/remote-fetch.service.ts` | `POST /files/fetch` · file manager "Fetch from URL" | `{"url":"http://api:3000/api/"}` fetches internal services |
+| **E37** | XXE via XML import | T10 | `files/import-export.service.ts` (`resolveExternalEntities`) | `POST /files/import` · file manager import (seller) | Import XML with `<!ENTITY xxe SYSTEM "file:///etc/hostname">` in a product description |
+| **E42** | Race condition in single-use coupon | T03 | `transactions/checkout.service.ts` (`lockCoupon`) | `POST /checkout` · cart checkout | Concurrent checkouts (distinct products) reuse one `maxUses:1` coupon |
+| **E43** | Negative-amount wallet transfer | T03 | `transactions/wallet.service.ts`, `transactions/dto/transaction.dto.ts` | `POST /wallet/transfer` · wallet transfer form | Transfer `"-50.00"` to a funded victim → attacker gains, victim loses |
+
+Phase 3 remediation is described inline at each `[VULN]` tag ("Phase 3 restores …"). The
+`R2 → R6` chain (stored XSS reads the non-HttpOnly cookie that survives logout) is only to be
+documented with a reproduced end-to-end PoC.
+
 ## Technology and versions
 
 | Component | Version / configuration |
@@ -117,7 +155,7 @@ Stop with `docker compose down` (keeps database volume). Do not use `down -v` un
 | Tests | Jest 30, Supertest 7 (backend dependencies) |
 | Password hashing | Argon2id installed and verified on Windows and Alpine Docker |
 
-Package manifests and committed package-lock.json files are authoritative for dependency resolution. Use npm ci, not npm update. Docker tags are currently mutable; exact image digest pinning remains a release task.
+Package manifests and the package-lock.json files are authoritative for dependency resolution. Use npm ci, not npm update. Docker tags are currently mutable; exact image digest pinning remains a release task.
 
 ## Architecture
 
@@ -165,7 +203,7 @@ Internal development database URL: `postgresql://vulnmart:vulnmart_dev_only@db:5
 
 ### Schema changes
 
-Coordinate schema edits with teammate. From app/api:
+Coordinate schema edits with the backend owner (Alfred). From app/api:
 
 ```powershell
 npm ci
@@ -189,7 +227,7 @@ Review generated SQL for destructive changes before applying it. Normal Compose 
 | E Files | Upload, download, file manager, XML product import, CSV product export, restricted URL fetch |
 | F API | Versioned JSON REST /api/v1, login, Swagger, legacy /api/v0 |
 
-Course targets include at least 30 endpoints, at least 10 tables, three roles with seeded accounts, a browser UI, a documented application port, automatic migrations and seeding, both contributors visible, and reproducible builds. The current backend meets the endpoint, table, role, and automatic initialization targets. The A–D UIs are integrated. Manual browser verification and the required Makefile targets `up`, `down`, `seed`, and `sec-test` remain pending.
+Course targets include at least 30 endpoints, at least 10 tables, three roles with seeded accounts, a browser UI, a documented application port, automatic migrations and seeding, both contributors visible, and reproducible builds. These are all met: the backend exposes the full A–F surface, all A–F UIs are integrated, and the stack starts with one command. The optional Makefile targets (`up`, `down`, `seed`, `sec-test`) are a remaining convenience follow-up.
 
 ## Security course workflow
 
@@ -197,73 +235,69 @@ Phase 0: threat model and selection of 8 required and 12 elective scenarios. Sel
 
 Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E32, E36, E37, E42, E43. Consult the team threat model for the authoritative descriptions. Run local checks with synthetic fixtures and follow the course rules for evidence and manifest access.
 
-## Next tasks
+## Project status
 
-1. Review the Module F backend and continue with remaining assignment modules.
-2. Integrate the Module E UI and complete manual browser verification during final integration. See the [Module E API contract](docs/module-e-api.md).
-3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
-4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
+Phase 1 is complete. All six modules (A–F) are implemented end-to-end: every backend is
+implemented, the full React UI is built and responsive, and all 20 planned lab vulnerabilities
+are implemented, tagged in source, and verified exploitable on the Docker stack. Backend unit
+suite: 66/66.
+
+Remaining course work (later phases, not build tasks): tag `v1-vulnerable`; Phase 2
+authorized assessment and evidence; Phase 3 remediation (each `[VULN]` tag documents its
+fix inline), regression tests and `v2-patched`; and the optional Makefile targets
+(`up`, `down`, `seed`, `sec-test`).
 
 ## Agreed team ownership
 
 | Owner | Responsibilities |
 |---|---|
-| Alfred — Backend | All NestJS modules A–F, PostgreSQL/Prisma, migrations, seed data, authentication, authorization, API contracts, Swagger, backend tests and backend Docker integration |
-| Teammate — Frontend | All React/TypeScript UI for modules A–F, routing, reusable components, forms, client state, API integration, responsive layouts, error/loading states, frontend testing and web Docker integration |
-| Both | Agree API contracts, integrate and review changes, perform authorized local security testing, prepare evidence and course deliverables |
+| Alfred (Backend) | All NestJS modules A–F, PostgreSQL/Prisma, migrations, seed data, authentication, authorization, API contracts, Swagger, backend tests and backend Docker integration |
+| Dani (Frontend) | All React/TypeScript UI for modules A–F, routing, reusable components, forms, client state, API integration, responsive layouts, error/loading states, frontend testing and web Docker integration |
+| Both | Designed and implemented the 20 lab vulnerabilities (backend + frontend), agree API contracts, integrate and review changes, perform authorized local security testing, prepare evidence and course deliverables |
 
-### Frontend teammate: start here
+### Frontend
 
-Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes integrated Modules A–D and the Module E backend.
+All frontend modules (A–F) are built and integrated. The React app lives in `app/web/` under
+feature-based folders (`features/`, `components/`, `lib/`): the shared layout/routes/typed API
+client, account screens (A), admin console (B), catalog storefront and seller product CRUD
+(C), cart/checkout/orders/wallet (D), the file manager (E), and the `/api/docs` link (F). The
+UI is responsive and role-aware (client-side role checks are usability only — server
+authorization is authoritative).
 
-To start Module E frontend work, create a frontend branch from a checkout containing the Module E backend.
+Local development loop:
 
 ```powershell
-git clone https://github.com/1Ferwiz/VulnMart.git
-cd VulnMart
-git switch -c feature/frontend-files main
 cd app/web
 npm ci
-npm run dev -- --host 127.0.0.1
+npm run dev -- --host 127.0.0.1     # Vite at http://127.0.0.1:5173
 ```
 
-If the repository is already cloned, start in the repository root and omit the `git clone` / `cd VulnMart` lines. Work primarily in `app/web/`; backend code and the Prisma database belong to the backend owner. You **can start the React UI without Docker or completed APIs**, using separate synthetic mock fixtures.
+The Vite dev server proxies `/api` to the running Docker stack at `127.0.0.1:3000`, so start
+the full stack first. Before shipping frontend changes, run `npm run build` and `npm run lint`
+from `app/web/`, then verify the full Docker build from the repository root with
+`docker compose up -d --build web` and open `http://127.0.0.1:3000/`. Session state is managed
+by HttpOnly-less cookies in the lab (see R6); do not store tokens in localStorage.
 
-Open the Vite development URL printed in the terminal (normally `http://127.0.0.1:5173`). Its `/api` proxy targets the running localhost Nginx stack at `127.0.0.1:3000`. Use relative `/api/...` paths for both Vite and the Docker-served app.
+## Tests and checks
 
-### Frontend deliverables
-
-- The shared layout, routes, UI components, and typed API client merged with Module A. Extend them as new modules are integrated.
-- Module A includes integrated registration, login/logout, password reset and change, profile editing, avatar, and account deletion screens.
-- B: admin dashboard, users, role management, ban/unban, audit records and settings.
-- C: product listing, search/filter/sort/pagination, detail/reviews and seller CRUD forms.
-- D: cart, checkout/coupon UI, order list/details/status, wallet and transfer forms, invoice download.
-- E: file manager, upload/download, XML product import, CSV export and remote file request UI.
-- F: integrate versioned REST endpoints as supplied by backend; backend owner maintains Swagger and legacy API.
-- Final: browser integration for all three roles, responsive/accessibility checks, build verification and frontend regression tests.
-
-Use feature-based organization under src/; proposed folders are features/, components/, lib/ and types/. Keep mock fixtures separate and replace them with real API calls as contracts become available. Do not invent endpoint URLs or response schemas as final contracts. Do not store session tokens in localStorage; the authentication backend manages cookie sessions. UI role checks are for usability, not a replacement for server authorization. Coordinate any lab-specific behavior with the backend owner and authorized course scope.
-
-For each feature, agree HTTP method/path, request/response DTOs, error statuses, role permissions, and pagination before connecting real API calls. The existing `/api/` endpoint is a database diagnostic. The versioned account routes are documented in the [Module A API contract](docs/module-a-api.md). Keep mock and real response shapes aligned. Before each frontend PR run `npm run build` and `npm run lint` from `app/web/`; after frontend changes, test the full Docker build from the repository root with `docker compose up -d --build web` and open `http://127.0.0.1:3000/`. The frontend developer owns the React implementation, commits on a feature branch, and opens a PR to `main`.
-
-## Collaboration
-
-Work on feature branches, not directly on main. Pull before starting, stage only intended files and make small descriptive commits. Open a PR for teammate review.
+Run the API unit tests from `app/api` (after `npm ci`):
 
 ```powershell
-git switch main
-git fetch origin
-git merge --ff-only origin/main
-git switch -c feature/your-task
-# Edit and test
-git status --short
-git add path/to/changed-file
-git commit -m "feat(module): describe change"
-git push -u origin feature/your-task
+cd app/api
+npm ci
+npm test -- --runInBand
 ```
 
-Run API unit tests from `app/api` after `npm ci` with `npm test -- --runInBand`. The [Module D verification instructions](docs/module-d-api.md#verification) document the isolated live Compose suites. Run the frontend build from `app/web` after `npm ci` with `npm run build`. Do not commit node_modules, dist, real credentials, .env secrets, raw personal data, or private handoff notes. Keep course materials and manifest access consistent with instructor rules.
+Run the frontend build and lint from `app/web`:
 
-## Definition of done
+```powershell
+cd app/web
+npm ci
+npm run build
+npm run lint
+```
 
-A feature has a working API and relevant UI, validated inputs and documented expected behavior, tests, migration/seed updates if needed, and a reviewed commit. Security lab scenarios additionally require isolated reproducible evidence and later remediation tests. Update this README when setup steps change.
+The end-to-end suites run live against the Docker stack and are subject to the login rate
+limit (20 requests per minute), so run them one suite at a time rather than all at once. Keep
+`node_modules`, `dist`, real credentials, `.env` secrets, and raw personal data out of the
+repository, and keep course materials and manifest access consistent with instructor rules.

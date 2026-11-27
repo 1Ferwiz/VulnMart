@@ -223,6 +223,8 @@ export class FilesController {
   async download(
     @Req() request: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
+    // [VULN:E32] (T08) Optional direct-path override passed to the storage read.
+    @Query('path') rawPath?: string,
   ) {
     const token: unknown = request.cookies?.[sessionCookie];
     const session =
@@ -234,12 +236,18 @@ export class FilesController {
       session
         ? { id: session.user.id, sessionId: session.sessionId }
         : undefined,
+      rawPath,
     );
+    // [VULN:R5] (T08) SVG and HTML are served inline with their stored content type, so
+    // an uploaded public SVG/HTML renders (and its script runs) in the browser instead of
+    // downloading as an attachment. Phase 3 serves only validated rasters inline.
+    const renderInline =
+      rasterTypes.includes(file.mimeType) ||
+      file.mimeType === 'image/svg+xml' ||
+      file.mimeType.startsWith('text/html');
     return new StreamableFile(file.bytes, {
       type: file.mimeType,
-      disposition: rasterTypes.includes(file.mimeType)
-        ? 'inline'
-        : attachment(file.originalName),
+      disposition: renderInline ? 'inline' : attachment(file.originalName),
     });
   }
 

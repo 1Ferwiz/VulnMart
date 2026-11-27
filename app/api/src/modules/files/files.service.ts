@@ -12,7 +12,7 @@ import {
   lockValidSession,
 } from '../auth/account-state';
 import { FileStorageService } from './file-storage.service';
-import { rasterTypes, UploadedBytes, validateFile } from './file-validation';
+import { UploadedBytes, validateFile } from './file-validation';
 
 export interface FileActor {
   id: string;
@@ -112,13 +112,36 @@ export class FilesService {
     );
   }
 
-  async download(id: string, actor?: FileActor) {
+  async download(id: string, actor?: FileActor, rawPath?: string) {
+    // [VULN:E32] (T08) A `path` query parameter bypasses the metadata lookup and ownership
+    // check and is read straight from the storage root (FileStorageService.readUnsafe),
+    // so `?path=../../../../etc/passwd` returns arbitrary server files. Phase 3 drops this
+    // branch entirely. (`id` still passes the UUID pipe but is ignored here.)
+    if (rawPath !== undefined) {
+      void id;
+      try {
+        const bytes = await this.storage.readUnsafe(rawPath);
+        return {
+          mimeType: 'text/plain; charset=utf-8',
+          originalName: rawPath.split(/[\\/]/).pop() || 'file',
+          storageKey: '',
+          bytes,
+        };
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+          throw new NotFoundException('File not found');
+        throw error;
+      }
+    }
     const file = await this.prisma.storedFile.findFirst({
       where: {
         id,
         owner: activeAccount,
         OR: [
-          { isPublic: true, mimeType: { in: rasterTypes } },
+          // [VULN:R5] (T08) Any public file is served anonymously, not just validated
+          // raster images, so an uploaded public SVG/HTML reaches every visitor. Phase 3
+          // restores `{ isPublic: true, mimeType: { in: rasterTypes } }`.
+          { isPublic: true },
           ...(actor
             ? [
                 {

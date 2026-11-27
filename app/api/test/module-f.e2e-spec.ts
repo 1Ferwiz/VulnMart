@@ -294,12 +294,17 @@ live('Module F through Nginx and PostgreSQL', () => {
     ]);
   });
 
-  it('requires a valid administrator session for the v0 operation', async () => {
-    await request(legacy, 401);
-    await request(legacy, 401, { headers: { Cookie: 'vm_session=invalid' } });
+  it('exposes the v0 user list to any caller (v1-vulnerable)', async () => {
+    // [VULN:E31] The legacy v0 controller has no authentication or authorization guards,
+    // so anonymous callers, invalid sessions and non-admin accounts all receive the full
+    // user list (200) instead of 401/403. Phase 3 restores
+    // `@UseGuards(SessionAuthGuard, RolesGuard)` + `@Roles([ADMIN])` and these become
+    // 401/401/403 again.
+    await request(legacy, 200);
+    await request(legacy, 200, { headers: { Cookie: 'vm_session=invalid' } });
     for (const roleFixture of ['seller1', 'customer1']) {
       const cookie = await login(roleFixture);
-      await request(legacy, 403, { headers: { Cookie: cookie } });
+      await request(legacy, 200, { headers: { Cookie: cookie } });
     }
   });
 

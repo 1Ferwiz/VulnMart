@@ -53,7 +53,7 @@ describe('restricted remote file transport with a synthetic fixture', () => {
     else process.env.FILE_FETCH_ALLOWED_URLS = original;
   });
 
-  it('requests only the configured URL and pins the approved lookup address', async () => {
+  it('fetches the URL and pins the resolved address', async () => {
     respond(200, [Buffer.from('synthetic '), Buffer.from('fixture')]);
     const result = await fetcher.download(source);
     expect(result).toEqual({
@@ -61,21 +61,24 @@ describe('restricted remote file transport with a synthetic fixture', () => {
       originalname: 'fixture.txt',
     });
     expect(pinned).toBe(address);
+    // [VULN:E36] The allowlist is removed, so a non-configured URL is also fetched
+    // (no 403). Phase 3 restores the allowlist and this rejects with 403.
     await expect(
       fetcher.download(source + '?other=value'),
-    ).rejects.toMatchObject({ status: 403 });
-    expect(request).toHaveBeenCalledTimes(1);
+    ).resolves.toMatchObject({ originalname: 'fixture.txt' });
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it('rejects a destination if lookup includes a private address', async () => {
-    dns.mockResolvedValue([
-      { address, family: 4 },
-      { address: '192.168.5.10', family: 4 },
-    ] as never);
-    await expect(fetcher.download(source)).rejects.toMatchObject({
-      status: 403,
+  it('fetches even when lookup returns a private address (SSRF)', async () => {
+    // [VULN:E36] The private/loopback/link-local destination block is removed, so the
+    // server connects to internal addresses instead of rejecting with 403. Phase 3
+    // restores the publicAddress check and this rejects before any request is made.
+    dns.mockResolvedValue([{ address: '192.168.5.10', family: 4 }] as never);
+    respond(200, [Buffer.from('internal')]);
+    await expect(fetcher.download(source)).resolves.toMatchObject({
+      originalname: 'fixture.txt',
     });
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('rejects redirects and encoded responses without following them', async () => {

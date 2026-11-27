@@ -14,6 +14,7 @@ import { CartPage } from './features/commerce/CartPage'
 import { OrdersPage } from './features/commerce/OrdersPage'
 import { OrderDetailPage } from './features/commerce/OrderDetailPage'
 import { WalletPage } from './features/commerce/WalletPage'
+import { FilesPage } from './features/files/FilesPage'
 import { AdminLayout } from './features/admin/AdminLayout'
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
 import { AdminUsersPage } from './features/admin/AdminUsersPage'
@@ -72,6 +73,15 @@ function App() {
               element={
                 <RequireAuth>
                   <WalletPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="files"
+              element={
+                <RequireAuth>
+                  <FilesPage />
                 </RequireAuth>
               }
             />

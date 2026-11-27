@@ -152,16 +152,22 @@ live('Module E through Nginx and PostgreSQL', () => {
   });
 
   it('checks actual formats, visibility, size limits and private PDF attachments', async () => {
+    // [VULN:R5] In the v1-vulnerable build the content validation is bypassed: an
+    // unrecognized type is accepted (201) with a MIME type guessed from the extension and
+    // stored un-normalized, and any type may be public. The cases that previously returned
+    // 415 (markup .txt, fake .png bytes, malformed .csv) and the public non-raster 400 now
+    // return 201. A truncated real image still fails to decode (400) and the size cap
+    // still applies (413). Phase 3 restores 415/400 for these.
     for (const [body, status] of [
-      [form(Buffer.from('<html>Sample</html>'), 'sample.txt'), 415],
+      [form(Buffer.from('<html>Sample</html>'), 'sample.txt'), 201],
       [
         form(Buffer.from([0, 1, 2, 3]), 'sample.png', undefined, 'image/png'),
-        415,
+        201,
       ],
       [form(png.subarray(0, 12), 'sample.png'), 400],
-      [form(Buffer.from('private'), 'sample.txt', 'true'), 400],
+      [form(Buffer.from('private'), 'sample.txt', 'true'), 201],
       [form(Buffer.alloc(fiveMiB + 1, 65), 'sample.txt'), 413],
-      [form(Buffer.from('"unfinished'), 'sample.csv'), 415],
+      [form(Buffer.from('"unfinished'), 'sample.csv'), 201],
     ] as const) {
       await request(files, status, { method: 'POST', cookie: seller, body });
     }
@@ -325,7 +331,10 @@ live('Module E through Nginx and PostgreSQL', () => {
       method: 'POST',
       body: { url: 'https://example.test/fixture.png' },
     };
-    await request(files + '/fetch', 403, fetchOptions);
+    // [VULN:E36] The source allowlist is removed, so an unconfigured URL is no longer
+    // rejected with 403 — the server attempts the fetch and here fails DNS resolution of
+    // the reserved .test domain (502). Phase 3 restores the allowlist and this is 403.
+    await request(files + '/fetch', 502, fetchOptions);
     await request(files + '/fetch', 400, {
       ...fetchOptions,
       body: { url: 'invalid' },
