@@ -83,9 +83,9 @@ Module B's backend merged at `e45dd43`. Module C passed 74 independent automated
 
 Module E merged through PR #9 at `0f02d9e`. Independent verification at `3c591e1` passed all 94 automated tests. It confirmed the normal `file_data` volume, retention of the existing PostgreSQL container and database, and five applied migrations with none pending. The earlier isolated remote-fetch and file-persistence checks are recorded separately. See the [Module E verification record](module-e-api.md#verification).
 
-The Module F branch has 56 v1 operations, one v0 operation, and one database diagnostic. Including the two documentation endpoints brings the named endpoint count to 60. See the [Module F verification record](module-f-api.md#verification).
+The Module F branch has 56 v1 operations, one v0 operation, and one database diagnostic. The independent run at `5c00450` verified all 58 application operations in OpenAPI and 60 named endpoints including the documentation URLs. All six functional backends are implemented and independently regression-tested. The run passed 100/100 automated tests across 15 suites. See the [Module F independent verification](module-f-api.md#independent-verification).
 
-Module E frontend integration and assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated.
+Module E frontend integration, remaining educational scenario assessments, and dedicated security verification remain pending. Manual browser verification, including Swagger **Try it out**, is deferred until all modules are integrated. The original Phase 0 mapping remains unavailable for complete verification. Existing lint findings and 23 npm audit findings (19 moderate and four high) remain open.
 
 ## Security Lab
 The Phase 0 threat model identifies 20 security scenarios for the assignment.

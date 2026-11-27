@@ -62,7 +62,9 @@ Module E frontend integration and the assigned educational scenario assessments 
 
 ### Module F — REST API
 
-The Module F backend on `feature/backend-rest-api` exposes Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`. It adds one deprecated read, `GET /api/v0/admin/users`, which requires an active administrator session. There are **58 application operations** and **60 named endpoints** including the documentation. Swagger assets are excluded. The implementation run passed **100/100 automated tests**. See the [Module F API and verification record](docs/module-f-api.md).
+The Module F backend on `feature/backend-rest-api` exposes Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`. It adds one deprecated read, `GET /api/v0/admin/users`, which requires an active administrator session. There are **58 application operations** and **60 named endpoints** including the documentation. Swagger assets are excluded.
+
+All six functional backends (Modules A–F) are implemented and independently regression-tested. The run at `5c00450` passed **100/100 automated tests** across 15 suites with no failures or skips. Module E frontend integration, remaining educational scenario assessments, dedicated security verification, and manual browser verification including Swagger **Try it out** remain pending. Existing lint findings and 23 npm audit findings (19 moderate and four high) remain open. The original Phase 0 mapping is unavailable for complete verification. See the [Module F independent verification](docs/module-f-api.md#independent-verification).
 
 ## Getting started (Windows PowerShell)
 
@@ -212,14 +214,14 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ### Frontend teammate: start here
 
-Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes integrated Modules A–D. Module E frontend work can use the file API on `feature/backend-files`.
+Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes integrated Modules A–D and the Module E backend.
 
 To start Module E frontend work, create a frontend branch from a checkout containing the Module E backend.
 
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
-git switch -c feature/frontend-files feature/backend-files
+git switch -c feature/frontend-files main
 cd app/web
 npm ci
 npm run dev -- --host 127.0.0.1

@@ -37,9 +37,31 @@ Successful v0 responses have `Cache-Control: no-store`, an RFC 9745 `Deprecation
 
 Assignment §6.2 calls for a versioned JSON API with login, documentation, and an older API version. The course identifies E31 as an older-version access-control scenario. The Module B implementation notes place E31 in Module F's administration area. The project handoff and original team Phase 0 model were unavailable locally, so the exact original mapping could not be verified. The functional legacy endpoint enforces session and administrator checks. See the [Module B implementation notes](module-b-implementation.md).
 
-Module E frontend integration, the assigned educational scenario assessments, and final manual verification remain pending.
+All six functional backends (Modules A–F) are implemented and independently regression-tested. Module E frontend integration, remaining educational scenario assessments, dedicated security verification, and final manual browser verification remain pending.
 
 ## Verification
+
+### Independent verification
+
+The independent run used `feature/backend-rest-api` at `5c00450750c874d469328165e1804ed5bf5f89ff`, based on `0f02d9e`.
+
+| Check | Independent result |
+|---|---|
+| Installation and build | `npm ci` and the NestJS build succeeded. Prisma Client 6.19.3 generated successfully after correcting the local target directory. |
+| Unit tests | 66/66 across nine suites in 1.95 seconds. |
+| End-to-end tests | 34/34 across six suites in 10.289 seconds. Module B 6/6, Module C 8/8, Module D 8/8, Module E 5/5, Module F 6/6, and database diagnostic 1/1. |
+| Total | 100/100 across 15 suites, with no failures or skips. |
+| Isolated Compose | Each project returned nine synthetic users before testing. PostgreSQL and Mailpit were healthy, and all four migration containers exited 0. The projects were brought down with their volumes retained. |
+| Normal Compose | The rebuild retained the existing PostgreSQL container and the `postgres_data` and `file_data` volumes. PostgreSQL and Mailpit were healthy, the API and web were running, and the migration container exited 0. All five existing migrations were applied with none pending. Seeding succeeded and retained the initialized catalog. The API diagnostic returned 14 users. |
+| Swagger and endpoints | Nginx configuration validation passed. Swagger UI returned HTTP 200 and OpenAPI JSON was retrieved successfully. The independent count was 58 application operations and 60 named endpoints including both documentation URLs. |
+
+Initial Prisma generation targeted the repository-root `node_modules`. The independent run used a temporary copy of the existing schema inside `app/api` to generate into `app/api/node_modules`, then removed the copy. The checked-in source and schema required no changes.
+
+The isolated projects were `vulnmart-f-independent`, `vulnmart-f-independent-b`, `vulnmart-f-independent-c`, and `vulnmart-f-independent-d`, in web port order 13300–13303 and database port order 15600–15603. A separate read-only check during documentation review confirmed that the normal public catalog reports 20 products.
+
+The final source review compared the branch with `origin/main` at `0f02d9e`. The 20 existing controller, DTO, and pagination files differ only in Swagger metadata and related imports. Existing services, guards, validation rules, Prisma schema, migrations, seeds, React code, and tests were preserved.
+
+### Implementation-time verification
 
 Implementation-time checks used `feature/backend-rest-api` based on `0f02d9e`. The independent Module E checkpoint remains recorded separately. See the [Module E verification history](module-e-api.md#verification).
 
