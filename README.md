@@ -56,9 +56,13 @@ Fresh fixture wallets start at zero. An opt-in development CLI can fund the two 
 
 The integrated A–D baseline at `ab6d26c` passed independent API and frontend Docker builds and 85/85 automated tests with zero failures or skips. It defines 50 routes including the diagnostic.
 
-The Module E backend on `feature/backend-files` adds seven upload, file manager, XML import, CSV export, and remote fetch routes, bringing the application total to **57**. Independent verification at `3c591e1` passed the NestJS build and **94/94 automated tests** with no failures or skips. The review confirmed the existing database and the API-only `file_data` volume on normal Compose. The 23 dependency audit findings (19 moderate and four high) are deferred for separate assessment. See the [independent verification record](docs/module-e-api.md#module-e-independent-verification).
+The Module E backend merged through PR #9 at `0f02d9e`. It adds seven upload, file manager, XML import, CSV export, and remote fetch routes. Independent verification at `3c591e1` passed the NestJS build and **94/94 automated tests** with no failures or skips. The review confirmed the existing database and the API-only `file_data` volume on normal Compose. The 23 dependency audit findings (19 moderate and four high) are deferred for separate assessment. See the [independent verification record](docs/module-e-api.md#module-e-independent-verification).
 
 Module E frontend integration and the assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated. See the [Module E API](docs/module-e-api.md) and [threat controls](docs/module-e-threat-controls.md).
+
+### Module F — REST API
+
+The Module F backend on `feature/backend-rest-api` exposes Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`. It adds one deprecated read, `GET /api/v0/admin/users`, which requires an active administrator session. There are **58 application operations** and **60 named endpoints** including the documentation. Swagger assets are excluded. The implementation run passed **100/100 automated tests**. See the [Module F API and verification record](docs/module-f-api.md).
 
 ## Getting started (Windows PowerShell)
 
@@ -193,7 +197,7 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ## Next tasks
 
-1. Review the Module E backend and continue backend work on Module F.
+1. Review the Module F backend and continue with remaining assignment modules.
 2. Integrate the Module E UI and complete manual browser verification during final integration. See the [Module E API contract](docs/module-e-api.md).
 3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.

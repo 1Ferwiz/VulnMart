@@ -1,4 +1,5 @@
 import { Transform } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsInt,
@@ -42,10 +43,15 @@ export class ProductDto {
   @Matches(textFormat)
   description?: string;
 
+  @ApiPropertyOptional({
+    pattern: priceFormat.source,
+    description: 'Positive decimal price in EGP.',
+  })
   @supplied
   @Matches(priceFormat)
   price?: string;
 
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: 2147483647 })
   @supplied
   @IsInt()
   @Min(0)
@@ -56,6 +62,11 @@ export class ProductDto {
   @IsUUID()
   categoryId?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    pattern: imageFormat.source,
+  })
   @suppliedString
   @IsString()
   @MaxLength(2048)
@@ -84,6 +95,7 @@ export class CategoryDto {
 }
 
 export class ReviewDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 5 })
   @supplied
   @IsInt()
   @Min(1)

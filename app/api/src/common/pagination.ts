@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsInt, Max, Min } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 function parsePositiveInteger({ value }: { value: unknown }): unknown {
   return typeof value === 'string' && /^\d+$/.test(value)
@@ -8,12 +9,24 @@ function parsePositiveInteger({ value }: { value: unknown }): unknown {
 }
 
 export class PaginationDto {
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: Number.MAX_SAFE_INTEGER,
+    default: 1,
+  })
   @Transform(parsePositiveInteger)
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)
   page = 1;
 
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 100,
+    default: 20,
+  })
   @Transform(parsePositiveInteger)
   @IsInt()
   @Min(1)

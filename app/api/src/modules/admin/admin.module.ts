@@ -8,11 +8,12 @@ import { AdminDashboardService } from './admin-dashboard.service';
 import { AdminSettingsService } from './admin-settings.service';
 import { AdminUsersService } from './admin-users.service';
 import { AdminController } from './admin.controller';
+import { LegacyAdminUsersController } from './legacy-admin-users.controller';
 
 @Module({
   imports: [AuthModule, AuditModule],
   exports: [AdminAccessService],
-  controllers: [AdminController],
+  controllers: [AdminController, LegacyAdminUsersController],
   providers: [
     AdminAccessService,
     AdminAuditService,

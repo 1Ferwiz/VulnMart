@@ -61,6 +61,10 @@ Checkout and wallet operations calculate amounts with Prisma Decimal and enforce
 
 `FilesModule` stores metadata in `StoredFile` and contents under opaque keys on the API-only `file_data` volume. Downloads authorize the metadata record before reading bytes. Image uploads are decoded and normalized. Documents are private attachments. XML import reuses catalog validation and transaction authorization, and CSV export uses the existing invoice cell formatter. Remote fetch requires explicitly approved URLs and a bounded response from a validated destination. See the [file API contract](module-e-api.md).
 
+## REST API and documentation
+
+The NestJS bootstrap generates OpenAPI from the controller and DTO metadata. Nginx forwards `/api/docs`, `/api/docs-json`, and the Swagger assets through the existing proxy. Swagger uses the same loopback origin and browser-managed `vm_session` as the storefront. The deprecated `GET /api/v0/admin/users` delegates to the existing admin user list service and checks the current session and administrator role. See the [Module F API contract](module-f-api.md).
+
 ## Deployment
 - Frontend: Nginx container
 - Backend: NestJS container
@@ -77,7 +81,9 @@ The current Prisma schema and SQL migration history define 18 application tables
 
 Module B's backend merged at `e45dd43`. Module C passed 74 independent automated tests at `56d1519` and merged through PR #5 at `1ff2381`. Module D passed 85 independent automated tests at `dd2697d` and merged through PR #6 at `e6c0415`. PR #7 integrated the administration and catalog UIs and lab scenarios at `3134619`. PR #8 integrated the commerce UI and lab scenarios at `ab6d26c`. The integrated A–D baseline independently passed 85 automated tests at that checkpoint. See the [Module B results](module-b-api.md#independent-local-verification), [Module C results](module-c-api.md#verification), and [Module D results](module-d-api.md#verification).
 
-The Module E branch has 56 versioned routes and one database diagnostic. Independent verification at `3c591e1` passed all 94 automated tests. It confirmed the normal `file_data` volume, retention of the existing PostgreSQL container and database, and five applied migrations with none pending. The earlier isolated remote-fetch and file-persistence checks are recorded separately. See the [Module E verification record](module-e-api.md#verification).
+Module E merged through PR #9 at `0f02d9e`. Independent verification at `3c591e1` passed all 94 automated tests. It confirmed the normal `file_data` volume, retention of the existing PostgreSQL container and database, and five applied migrations with none pending. The earlier isolated remote-fetch and file-persistence checks are recorded separately. See the [Module E verification record](module-e-api.md#verification).
+
+The Module F branch has 56 v1 operations, one v0 operation, and one database diagnostic. Including the two documentation endpoints brings the named endpoint count to 60. See the [Module F verification record](module-f-api.md#verification).
 
 Module E frontend integration and assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated.
 

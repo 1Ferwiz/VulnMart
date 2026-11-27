@@ -1,4 +1,5 @@
 import { OrderStatus } from '@prisma/client';
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEnum,
@@ -11,6 +12,7 @@ import {
 } from 'class-validator';
 
 export class CartQuantityDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
   @IsInt()
   @Min(1)
   @Max(2147483647)
