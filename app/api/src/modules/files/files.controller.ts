@@ -20,6 +20,14 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { ApiBody, ApiTags } from '@nestjs/swagger';
+import {
+  ApiContract,
+  ApiFileBody,
+  binaryContent,
+  csvResponse,
+  responseSchemas,
+} from '../../openapi/response-schemas';
 import { PaginationDto } from '../../common/pagination';
 import { sessionCookie } from '../auth/auth-http';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -59,6 +67,7 @@ function fileActor(request: AuthenticatedRequest) {
   return { id: request.auth!.user.id, sessionId: request.auth!.sessionId };
 }
 
+@ApiTags('Files')
 @Controller('v1/files')
 export class FilesController {
   constructor(
@@ -68,6 +77,17 @@ export class FilesController {
     private readonly sessions: SessionService,
   ) {}
 
+  @ApiContract({
+    summary: 'Upload a file',
+    schema: responseSchemas.file,
+    status: 201,
+    auth: 'session',
+    origin: true,
+    maintenance: true,
+    description: 'Maximum 5 MiB. Only validated raster images can be public.',
+    errors: [400, 401, 403, 413, 415, 503],
+  })
+  @ApiFileBody('file', true)
   @Post()
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, AuthOriginGuard, MaintenanceGuard)
@@ -85,6 +105,13 @@ export class FilesController {
     return this.files.save(fileActor(request), file, dto.isPublic ?? false);
   }
 
+  @ApiContract({
+    summary: 'List files owned by the current account',
+    schema: responseSchemas.files,
+    auth: 'session',
+    maintenance: true,
+    errors: [400, 401, 503],
+  })
   @Get()
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, MaintenanceGuard)
@@ -92,6 +119,18 @@ export class FilesController {
     return this.files.list(fileActor(request), page);
   }
 
+  @ApiContract({
+    summary: 'Import products from XML',
+    schema: responseSchemas.imported,
+    status: 201,
+    roles: [Role.SELLER],
+    maintenance: true,
+    origin: true,
+    description:
+      'One UTF-8 XML file, at most 1 MiB and 100 products. The batch commits atomically.',
+    errors: [400, 401, 403, 404, 413, 503],
+  })
+  @ApiFileBody('file')
   @Post('import')
   @Roles([Role.SELLER])
   @UseGuards(SessionAuthGuard, RolesGuard, AuthOriginGuard, MaintenanceGuard)
@@ -109,6 +148,13 @@ export class FilesController {
     return this.transfer.importProducts(catalogActor(request), file.buffer);
   }
 
+  @ApiContract({
+    summary: 'Download owned products as CSV',
+    roles: [Role.SELLER],
+    maintenance: true,
+    response: csvResponse,
+    errors: [401, 403, 503],
+  })
   @Get('export')
   @Header('Cache-Control', 'no-store')
   @Roles([Role.SELLER])
@@ -122,6 +168,28 @@ export class FilesController {
     });
   }
 
+  @ApiContract({
+    summary: 'Fetch a file from an approved source',
+    schema: responseSchemas.file,
+    status: 201,
+    auth: 'session',
+    origin: true,
+    maintenance: true,
+    description:
+      'Source must be allowlisted. Response size is limited to 5 MiB.',
+    errors: [400, 401, 403, 413, 415, 502, 503, 504],
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['url'],
+      properties: {
+        url: { type: 'string', format: 'uri', maxLength: 2048 },
+        isPublic: { type: 'boolean', default: false },
+      },
+      additionalProperties: false,
+    },
+  })
   @Post('fetch')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionAuthGuard, AuthOriginGuard, MaintenanceGuard)
@@ -130,6 +198,24 @@ export class FilesController {
     return this.files.save(fileActor(request), file, dto.isPublic ?? false);
   }
 
+  @ApiContract({
+    summary: 'Download a file by ID',
+    auth: 'optional',
+    uuidParam: 'id',
+    maintenance: true,
+    description:
+      'Private files are available to their active owners. Eligible public images can be downloaded anonymously.',
+    response: {
+      content: binaryContent(
+        'image/webp',
+        'application/pdf',
+        'text/plain',
+        'text/csv',
+      ),
+      headers: { 'Content-Disposition': { schema: { type: 'string' } } },
+    },
+    errors: [400, 404, 503],
+  })
   @Get(':id')
   @Header('Cache-Control', 'no-store')
   @UseGuards(MaintenanceGuard)
@@ -157,6 +243,15 @@ export class FilesController {
     });
   }
 
+  @ApiContract({
+    summary: 'Delete a file owned by the current account',
+    status: 204,
+    auth: 'session',
+    origin: true,
+    maintenance: true,
+    uuidParam: 'id',
+    errors: [400, 401, 403, 404, 503],
+  })
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(SessionAuthGuard, AuthOriginGuard, MaintenanceGuard)

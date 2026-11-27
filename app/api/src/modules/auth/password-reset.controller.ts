@@ -9,17 +9,27 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiContract, responseSchemas } from '../../openapi/response-schemas';
 import type { Response } from 'express';
 import { sessionCookie, sessionCookieOptions } from './auth-http';
 import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { AuthOriginGuard } from './guards/auth-origin.guard';
 import { PasswordResetService } from './services/password-reset.service';
 
+@ApiTags('Accounts')
 @Controller('v1/auth')
 @UseGuards(AuthOriginGuard, ThrottlerGuard)
 export class PasswordResetController {
   constructor(private readonly passwords: PasswordResetService) {}
 
+  @ApiContract({
+    summary: 'Request a password reset email',
+    schema: responseSchemas.message,
+    status: 202,
+    origin: true,
+    errors: [400, 403, 429, 503],
+  })
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -35,6 +45,13 @@ export class PasswordResetController {
     };
   }
 
+  @ApiContract({
+    summary: 'Reset a password using the emailed token',
+    status: 204,
+    origin: true,
+    errors: [400, 403, 429],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(

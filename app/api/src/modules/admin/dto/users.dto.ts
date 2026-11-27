@@ -1,4 +1,5 @@
 import { Role } from '@prisma/client';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -34,9 +35,11 @@ export class ListUsersDto extends PaginationDto {
   @IsIn(accountStatuses)
   status?: (typeof accountStatuses)[number];
 
+  @ApiPropertyOptional({ enum: sortFields, default: 'createdAt' })
   @IsIn(sortFields)
   sortBy: (typeof sortFields)[number] = 'createdAt';
 
+  @ApiPropertyOptional({ enum: sortOrders, default: 'desc' })
   @IsIn(sortOrders)
   sortOrder: (typeof sortOrders)[number] = 'desc';
 }

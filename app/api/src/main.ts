@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 
 import { AppModule } from './app.module';
+import { setupOpenApi } from './openapi/setup';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -25,6 +26,7 @@ async function bootstrap(): Promise<void> {
   );
 
   app.setGlobalPrefix('api');
+  setupOpenApi(app);
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }

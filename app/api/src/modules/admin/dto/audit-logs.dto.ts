@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEnum,
   IsISO8601,
@@ -33,11 +34,19 @@ export class ListAuditLogsDto extends PaginationDto {
   @Matches(/^[^\p{Cc}]+$/u)
   entityId?: string;
 
+  @ApiPropertyOptional({
+    pattern: dateFormat.source,
+    description: 'Inclusive lower bound. Use an ISO date or timestamp.',
+  })
   @ValidateIf((_dto, value: unknown) => value !== undefined)
   @IsISO8601({ strict: true, strictSeparator: true })
   @Matches(dateFormat)
   from?: string;
 
+  @ApiPropertyOptional({
+    pattern: dateFormat.source,
+    description: 'Inclusive upper bound. Use an ISO date or timestamp.',
+  })
   @ValidateIf((_dto, value: unknown) => value !== undefined)
   @IsISO8601({ strict: true, strictSeparator: true })
   @Matches(dateFormat)

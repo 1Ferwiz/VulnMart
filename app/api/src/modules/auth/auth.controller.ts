@@ -14,6 +14,8 @@ import {
 
 import type { Response } from 'express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiContract, responseSchemas } from '../../openapi/response-schemas';
 
 import { AuthService, RegisteredUser } from './auth.service';
 import { sessionCookie, sessionCookieOptions } from './auth-http';
@@ -33,6 +35,7 @@ import type { AuthenticatedRequest } from './guards/session-auth.guard';
 
 
 
+@ApiTags('Accounts')
 @Controller('v1/auth')
 @UseGuards(AuthOriginGuard)
 export class AuthController {
@@ -41,6 +44,13 @@ export class AuthController {
     private readonly sessionService: SessionService,
   ) { }
 
+  @ApiContract({
+    summary: 'Register a customer account',
+    schema: responseSchemas.registration,
+    status: 201,
+    origin: true,
+    errors: [400, 403, 409, 429],
+  })
   @Post('register')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -51,6 +61,13 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
+  @ApiContract({
+    summary: 'Sign in',
+    schema: responseSchemas.login,
+    origin: true,
+    errors: [400, 401, 403, 429],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Post('login')
   @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
@@ -78,6 +95,14 @@ export class AuthController {
   }
 
 
+  @ApiContract({
+    summary: 'Get the current session account',
+    schema: responseSchemas.currentAccount,
+    auth: 'session',
+    description:
+      'The integrated lab may return additional account fields. Clients should depend only on the documented profile fields.',
+    errors: [401],
+  })
   @Get('me')
   @UseGuards(SessionAuthGuard)
   getMe(@Req() request: AuthenticatedRequest) {
@@ -88,6 +113,14 @@ export class AuthController {
 
 
 
+  @ApiContract({
+    summary: 'Clear the browser session cookie',
+    status: 204,
+    auth: 'session',
+    origin: true,
+    errors: [401, 403],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Post('logout')
   @UseGuards(SessionAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -105,6 +138,14 @@ export class AuthController {
   }
 
 
+  @ApiContract({
+    summary: 'Revoke all sessions for the current account',
+    status: 204,
+    auth: 'session',
+    origin: true,
+    errors: [401, 403],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Post('logout-all')
   @UseGuards(SessionAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -120,6 +161,14 @@ export class AuthController {
   }
 
 
+  @ApiContract({
+    summary: 'Change the password for the current account',
+    status: 204,
+    auth: 'session',
+    origin: true,
+    errors: [400, 401, 403, 429],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Post('change-password')
   @UseGuards(SessionAuthGuard, ThrottlerGuard)
   @HttpCode(HttpStatus.NO_CONTENT)

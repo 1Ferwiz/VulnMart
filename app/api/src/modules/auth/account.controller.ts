@@ -18,6 +18,13 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags } from '@nestjs/swagger';
+import {
+  ApiContract,
+  ApiFileBody,
+  binaryContent,
+  responseSchemas,
+} from '../../openapi/response-schemas';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { sessionCookie, sessionCookieOptions } from './auth-http';
@@ -34,6 +41,7 @@ import { ProfileService } from './services/profile.service';
 // an attacker-controlled page is accepted on the victim's session (CSRF). Combined
 // with R6 (relaxed cookie flags) this forms the documented R2→R4 chain. Phase 3
 // restores AuthOriginGuard on the update route.
+@ApiTags('Accounts')
 @Controller('v1/auth/me')
 @UseGuards(SessionAuthGuard)
 export class AccountController {
@@ -42,6 +50,13 @@ export class AccountController {
     private readonly avatars: AvatarService,
   ) {}
 
+  @ApiContract({
+    summary: 'Update the current profile',
+    schema: responseSchemas.profile,
+    auth: 'session',
+    description: 'Changing the email requires the current password.',
+    errors: [400, 401, 409, 429],
+  })
   @Patch()
   @UseGuards(ThrottlerGuard)
   async update(
@@ -51,6 +66,14 @@ export class AccountController {
     return { user: await this.profile.update(request.auth!.user.id, dto) };
   }
 
+  @ApiContract({
+    summary: 'Delete the current account',
+    status: 204,
+    auth: 'session',
+    origin: true,
+    errors: [400, 401, 403, 409, 429],
+    response: { headers: { 'Set-Cookie': { schema: { type: 'string' } } } },
+  })
   @Delete()
   @UseGuards(AuthOriginGuard, ThrottlerGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -63,6 +86,15 @@ export class AccountController {
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
 
+  @ApiContract({
+    summary: 'Replace the current avatar',
+    schema: responseSchemas.avatar,
+    auth: 'session',
+    origin: true,
+    description: 'Upload one JPEG, PNG, or WebP no larger than 2 MiB.',
+    errors: [400, 401, 403, 413, 415, 429],
+  })
+  @ApiFileBody('avatar')
   @Put('avatar')
   @UseGuards(AuthOriginGuard, ThrottlerGuard)
   @UseInterceptors(
@@ -82,6 +114,12 @@ export class AccountController {
     return this.avatars.replace(request.auth!.user.id, file.buffer);
   }
 
+  @ApiContract({
+    summary: 'Download the current avatar',
+    auth: 'session',
+    response: { content: binaryContent('image/webp') },
+    errors: [401, 404],
+  })
   @Get('avatar')
   @Header('X-Content-Type-Options', 'nosniff')
   async readAvatar(
