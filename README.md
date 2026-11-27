@@ -56,7 +56,9 @@ Fresh fixture wallets start at zero. An opt-in development CLI can fund the two 
 
 The integrated A–D baseline at `ab6d26c` passed independent API and frontend Docker builds and 85/85 automated tests with zero failures or skips. It defines 50 routes including the diagnostic.
 
-The Module E backend on `feature/backend-files` adds seven upload, file manager, XML import, CSV export, and remote fetch routes, bringing the application total to **57**. File metadata uses the existing schema. Docker persists file contents in the API-only `file_data` volume. Module E frontend integration and the assigned educational scenarios remain pending teammate work. See the [Module E API and verification record](docs/module-e-api.md) and [Module E threat controls](docs/module-e-threat-controls.md).
+The Module E backend on `feature/backend-files` adds seven upload, file manager, XML import, CSV export, and remote fetch routes, bringing the application total to **57**. Independent verification at `3c591e1` passed the NestJS build and **94/94 automated tests** with no failures or skips. The review confirmed the existing database and the API-only `file_data` volume on normal Compose. The 23 dependency audit findings (19 moderate and four high) are deferred for separate assessment. See the [independent verification record](docs/module-e-api.md#module-e-independent-verification).
+
+Module E frontend integration and the assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated. See the [Module E API](docs/module-e-api.md) and [threat controls](docs/module-e-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 

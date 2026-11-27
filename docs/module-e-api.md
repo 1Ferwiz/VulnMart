@@ -84,11 +84,40 @@ The NestJS build and scoped ESLint passed. All 66 unit tests passed across nine 
 
 All 28 end-to-end tests passed across five suites. The Module E suite passed 5/5 in 5.590 seconds. The unchanged Module B–D regressions and database diagnostic passed 23/23 in 20.973 seconds. Across both test levels, **94/94** tests passed without failures or skips. The running API mapped 57 routes including the diagnostic.
 
-The isolated file stack fetched a private 43-byte text document from an approved synthetic HTTP fixture on an internal Docker network. After forcing container recreation and rerunning migrations and seeding, the owner list returned identical metadata and the download returned the same bytes. Anonymous downloads returned `404` before and after recreation. Owner deletion returned `204`, subsequent download returned `404`, and the file volume was empty after test cleanup.
-
 `db/verify-seed.ts` passed all fixture integrity checks. `db/verify-preservation.ts` passed all four checks and restored the original values. All four isolated projects started with healthy PostgreSQL, exit code 0 for migration and seed, and nine users per diagnostic. All four were stopped with their database and file volumes retained.
 
 Normal Compose rebuilt the API and web images. PostgreSQL and Mailpit were healthy, the migration and seed container exited 0, and the Nginx configuration check passed. The existing database retained 14 users and 20 products. The earlier supplied checkpoint recorded 13 users. Public settings returned VulnMart branding, EGP, enabled registration, and disabled maintenance. Anonymous file listing returned `401`.
+
+### Module E independent verification
+
+The independent run used `feature/backend-files` at `3c591e15a385cac2aecb1a314f7797055fca9c98`, based on `main` at `ab6d26c`.
+
+| Check | Independent result |
+|---|---|
+| Install, generation, and build | `npm ci` completed, Prisma Client 6.19.3 regenerated, and the NestJS build passed. |
+| Unit tests | 66/66 across nine suites in 2.712 seconds. |
+| End-to-end tests | 28/28 across five suites in 15.643 seconds. Module B 6/6, Module C 8/8, Module D 8/8, Module E 5/5, database diagnostic 1/1. |
+| Automated total | 94/94 passed with no failures or skips. |
+| Isolated Compose | All four environments started. Each had healthy PostgreSQL and Mailpit, an API diagnostic with nine synthetic users, and a migration container that exited 0. All four were stopped with their volumes retained. |
+| Seed and file cleanup | Seed integrity passed. The seed preservation check retained all four modified values and restored the originals. The Module E storage directory existed and was empty after automated cleanup. |
+| Normal Compose | Rebuilt successfully and retained the existing PostgreSQL container and database. The `file_data` volume was present, Nginx validation passed, and migration and seed completed successfully. All five existing migrations were applied with none pending. The diagnostic returned 14 users and the public catalog returned 20 products. |
+| Working tree | Prisma generation and testing left no tracked changes. The private assignment PDF remained untracked. |
+
+The installation reported 23 dependency audit findings, with 19 moderate and four high, for separate assessment. Module E frontend integration and assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated.
+
+### Remote-fetch and file persistence evidence
+
+- **Mocked transport, independently rerun.** `remote-fetch.service.spec.ts` substitutes DNS and HTTP transport. It checks exact URL matching, use of the approved address, rejection when lookup includes a private address, redirect and encoding rejection, and response limits.
+- **Live rejection, independently rerun.** `module-e.e2e-spec.ts` exercises the real HTTP API and gets `403` for an unapproved URL, `400` for an invalid URL, and `503` for fetch during maintenance.
+- **Successful live fetch, Codex implementation-time check.** The temporary `vulnmart-e-verify` Compose project allowlisted only `http://files.example.test/fixture.txt`. The API container mapped the hostname locally to the fixture container at `11.254.254.2` on their shared internal Docker bridge. That IPv4 address is outside the service's blocked ranges, so the normal resolver result passed destination validation and the HTTP client pinned the connection to it. The internal bridge routed the request to the synthetic fixture without using the public internet. A read-only inspection of the stopped containers and network corroborated the allowlist, hostname mapping, fixed address, and internal bridge.
+- **Container recreation, Codex implementation-time check.** The manual check required `POST /fetch` to return `201` and captured a private 43-byte `text/plain` file. After forced container recreation and completion of the migration and seed job, the same file had identical owner-visible metadata and bytes. Anonymous download returned `404` before and after recreation. Owner deletion returned `204` and subsequent download returned `404`. The file storage directory was empty after the implementation-time test cleanup. Both manual checks were performed during implementation.
+
+The implementation-time command output recorded the following results.
+
+```text
+Fetched isolated fixture. id=cdc563d3-6082-4e70-8a88-add0cbaa7e60 bytes=43 type=text/plain
+Recreation preserved matching metadata and bytes. Deletion returned 204 then 404.
+```
 
 ### Reproduce the live suite
 

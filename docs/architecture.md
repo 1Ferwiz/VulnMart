@@ -77,7 +77,9 @@ The current Prisma schema and SQL migration history define 18 application tables
 
 Module B's backend merged at `e45dd43`. Module C passed 74 independent automated tests at `56d1519` and merged through PR #5 at `1ff2381`. Module D passed 85 independent automated tests at `dd2697d` and merged through PR #6 at `e6c0415`. PR #7 integrated the administration and catalog UIs and lab scenarios at `3134619`. PR #8 integrated the commerce UI and lab scenarios at `ab6d26c`. The integrated A–D baseline independently passed 85 automated tests at that checkpoint. See the [Module B results](module-b-api.md#independent-local-verification), [Module C results](module-c-api.md#verification), and [Module D results](module-d-api.md#verification).
 
-The Module E branch has 56 versioned routes and one database diagnostic. The file UI and assigned scenarios remain pending teammate work. Manual browser verification and full security scenario verification are deferred. See the [Module E verification record](module-e-api.md#verification).
+The Module E branch has 56 versioned routes and one database diagnostic. Independent verification at `3c591e1` passed all 94 automated tests. It confirmed the normal `file_data` volume, retention of the existing PostgreSQL container and database, and five applied migrations with none pending. The earlier isolated remote-fetch and file-persistence checks are recorded separately. See the [Module E verification record](module-e-api.md#verification).
+
+Module E frontend integration and assigned educational scenario assessments remain pending. Manual frontend verification is deferred until all modules are integrated.
 
 ## Security Lab
 The Phase 0 threat model identifies 20 security scenarios for the assignment.
