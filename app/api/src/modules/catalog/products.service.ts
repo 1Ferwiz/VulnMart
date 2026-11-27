@@ -67,7 +67,7 @@ function productResponse(
   };
 }
 
-function writePrice(value: string) {
+export function writePrice(value: string) {
   const price = new Prisma.Decimal(value);
   if (!price.gt(0))
     throw new BadRequestException('price must be greater than zero');

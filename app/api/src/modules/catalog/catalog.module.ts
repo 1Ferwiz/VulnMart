@@ -37,5 +37,6 @@ import { ReviewsService } from './reviews.service';
     ProductsService,
     ReviewsService,
   ],
+  exports: [CatalogAccessService],
 })
 export class CatalogModule {}

@@ -38,7 +38,12 @@ services:
       PUBLIC_APP_ORIGIN: ${PUBLIC_APP_ORIGIN:-}
       SMTP_HOST: mailpit
       TRUST_REVERSE_PROXY: "true"
+      FILE_STORAGE_DIR: /var/lib/vulnmart/files
+      FILE_FETCH_ALLOWED_URLS: ${FILE_FETCH_ALLOWED_URLS:-}
       DATABASE_URL: postgresql://vulnmart:vulnmart_dev_only@db:5432/vulnmart
+
+    volumes:
+      - file_data:/var/lib/vulnmart/files
 
     depends_on:
       db:
@@ -108,6 +113,7 @@ services:
 
 volumes:
   postgres_data:
+  file_data:
 
 networks:
   vulnmart_network:
