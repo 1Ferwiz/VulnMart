@@ -6,6 +6,7 @@ import {
   type ProductWrite,
 } from '../../lib/catalog'
 import { errorMessage } from '../../lib/http'
+import { filesApi } from '../../lib/files'
 import {
   Alert,
   Badge,
@@ -159,12 +160,28 @@ function ProductForm({
           price: product.price,
           stock: product.stock,
           categoryId: product.categoryId,
+          imageUrl: product.imageUrl,
           isActive: product.isActive,
         }
       : EMPTY,
   )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [imgBusy, setImgBusy] = useState(false)
+
+  const onImage = async (file: File) => {
+    setError('')
+    setImgBusy(true)
+    try {
+      // Upload as a public image; the returned path is a valid product imageUrl.
+      const saved = await filesApi.upload(file, true)
+      set({ imageUrl: saved.url })
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setImgBusy(false)
+    }
+  }
 
   const set = (patch: Partial<ProductWrite>) =>
     setForm((prev) => ({ ...prev, ...patch }))
@@ -249,6 +266,41 @@ function ProductForm({
             </option>
           ))}
         </Select>
+        <div className="field">
+          <span className="field-label">Product image</span>
+          <div className="avatar-row">
+            {form.imageUrl ? (
+              <img className="product-image-preview" src={form.imageUrl} alt="" />
+            ) : (
+              <span className="product-image-preview placeholder">No image</span>
+            )}
+            <div className="form" style={{ gap: '0.4rem' }}>
+              <input
+                type="file"
+                className="file-input"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={imgBusy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void onImage(f)
+                }}
+              />
+              <span className="field-hint">
+                {imgBusy ? 'Uploading…' : 'JPEG, PNG or WebP. Shown to shoppers.'}
+              </span>
+              {form.imageUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="btn-sm"
+                  onClick={() => set({ imageUrl: null })}
+                >
+                  Remove image
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
         <label className="checkbox">
           <input
             type="checkbox"
