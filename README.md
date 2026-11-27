@@ -85,7 +85,10 @@ docker compose logs --tail=80 migrate
 
 The one-off `migrate` service should show `Exited (0)`. The `db`, `mailpit`, `api`, and `web` services should be running. Compose applies migrations and seeds a fresh database automatically.
 
-Open http://localhost:3000/ for the storefront and account UI. Check the API using the following command.
+Open http://localhost:3000/ for the storefront and account UI. Password-reset emails are
+captured by the internal Mailpit service and are viewable at **http://127.0.0.1:8025/** — use
+the **Forgot password** flow, open the email there, and click the reset link. Check the API
+using the following command.
 
 ```powershell
 Invoke-RestMethod http://localhost:3000/api/
@@ -159,7 +162,7 @@ Package manifests and the package-lock.json files are authoritative for dependen
 
 ## Architecture
 
-Modular monolith, feature-based organization, SOLID where useful, dependency injection, separation of concerns. See [architecture notes](docs/architecture.md).
+Modular monolith, feature-based organization, SOLID where useful, dependency injection, separation of concerns.
 
 ```mermaid
 flowchart LR
@@ -183,8 +186,7 @@ Controllers handle HTTP, DTOs define input contracts, services implement busines
 - docker-compose.yml — db, api, web, automatic one-off migrate/seed job
 - db/seed.ts — idempotent synthetic fixtures
 - db/verify-seed.ts and db/verify-preservation.ts — seed integrity and preservation checks
-- docs/architecture.md — architectural decisions
-- Planned deliverables: docs/threat-model.pdf, docs/ security reports, evidence/, tests/security/, Makefile, VULNS.md (controlled disclosure per course rules).
+- The vulnerability inventory lives in this README (see [Security lab — vulnerabilities](#security-lab--vulnerabilities)); the detailed exploitation guide is kept separately for the course report.
 
 ## Database
 

@@ -64,6 +64,13 @@ services:
     restart: unless-stopped
     environment:
       MP_MAX_MESSAGES: 100
+
+    # Publish the Mailpit web inbox on loopback so captured password-reset emails are
+    # viewable at http://127.0.0.1:8025/ during local development. SMTP (1025) stays
+    # internal to the Docker network. Loopback-only; never expose publicly.
+    ports:
+      - "127.0.0.1:8025:8025"
+
     networks:
       - vulnmart_network
 
