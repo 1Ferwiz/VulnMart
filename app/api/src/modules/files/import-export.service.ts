@@ -7,6 +7,8 @@ import {
 import { Prisma, Role } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { SaxesParser } from 'saxes';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CatalogAccessService, CatalogActor } from '../catalog/catalog-access';
@@ -30,6 +32,34 @@ function invalidXml(): never {
   throw new BadRequestException(
     'Expected 1–100 products with the documented XML fields',
   );
+}
+
+// [VULN:E37] (T10) XML external entity resolution. Before the (otherwise safe) saxes
+// parse, the document's internal DTD subset is scanned for `<!ENTITY name SYSTEM "uri">`
+// definitions and every `&name;` reference is expanded by READING that URI from the
+// server — `file:///etc/passwd` and similar disclose local files (and plain paths are
+// read directly). A payload like
+//   <!DOCTYPE products [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+//   <products><product>...<description>&xxe;</description>...</product></products>
+// imports the file's contents into a product the attacker then reads back via the
+// catalog or CSV export. Phase 3 removes this function and keeps the DTD rejection.
+function resolveExternalEntities(xml: string): string {
+  const doctype = /<!DOCTYPE\s+[\w.-]+\s*\[([\s\S]*?)\]\s*>/.exec(xml);
+  if (!doctype) return xml;
+  const entityDef = /<!ENTITY\s+(\w+)\s+SYSTEM\s+"([^"]+)"\s*>/g;
+  const resolved = new Map<string, string>();
+  let match: RegExpExecArray | null;
+  while ((match = entityDef.exec(doctype[1])) !== null) {
+    const [, name, uri] = match;
+    const path = uri.startsWith('file:') ? fileURLToPath(uri) : uri;
+    // Bounded read; content is substituted raw into the document body.
+    resolved.set(name, readFileSync(path, 'utf8').slice(0, 5000));
+  }
+  let body = xml.replace(doctype[0], '');
+  for (const [name, content] of resolved) {
+    body = body.split('&' + name + ';').join(content);
+  }
+  return body;
 }
 
 export function readProducts(bytes: Buffer) {
@@ -81,9 +111,9 @@ export function readProducts(bytes: Buffer) {
     stack.pop();
   });
   try {
-    parser
-      .write(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-      .close();
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    // [VULN:E37] external SYSTEM entities are resolved (file reads) before parsing.
+    parser.write(resolveExternalEntities(decoded)).close();
   } catch {
     invalidXml();
   }

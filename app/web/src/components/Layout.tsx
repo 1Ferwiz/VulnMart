@@ -51,6 +51,9 @@ export function Layout() {
                   Admin
                 </NavLink>
               )}
+              <NavLink to="/files" className="nav-link">
+                Files
+              </NavLink>
               <NavLink to="/account" className="nav-link">
                 Account
               </NavLink>
@@ -85,7 +88,10 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="footnote">
-        © {YEAR} VulnMart — a multi-vendor marketplace.
+        © {YEAR} VulnMart — a multi-vendor marketplace. ·{' '}
+        <a href="/api/docs" target="_blank" rel="noreferrer">
+          API docs
+        </a>
       </footer>
     </div>
   )

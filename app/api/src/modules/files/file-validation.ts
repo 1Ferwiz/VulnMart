@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   PayloadTooLargeException,
-  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { extname } from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -197,13 +196,34 @@ export async function validateFile(upload: UploadedBytes, isPublic: boolean) {
   } else {
     mimeType = textType(buffer, originalName);
   }
-  if (!mimeType)
-    throw new UnsupportedMediaTypeException('Unsupported file format');
-  if (isPublic && !rasterTypes.includes(mimeType))
-    throw new BadRequestException('Only raster images can be public');
+  // [VULN:R5] (T08) Unrestricted upload. When no safe type is recognized, instead of
+  // rejecting with 415 the file is accepted anyway: the MIME type is guessed from the
+  // (attacker-controlled) extension and the raw bytes are stored WITHOUT normalization,
+  // so active content (SVG/HTML/JS, polyglots, scripts, arbitrary binaries) is uploaded.
+  // The "only raster images can be public" restriction is also removed, so a public
+  // SVG/HTML file is served inline (see files.service download) and runs in the browser —
+  // stored XSS via file upload. Phase 3 throws UnsupportedMediaType here and restores the
+  // public-raster check.
+  if (!mimeType) {
+    mimeType = guessType(originalName);
+    bytes = buffer;
+  }
   if (bytes.length > uploadLimit)
     throw new PayloadTooLargeException(
       'Normalized file exceeds the 5 MiB limit',
     );
   return { bytes, originalName, mimeType };
+}
+
+function guessType(name: string) {
+  const types: Record<string, string> = {
+    '.svg': 'image/svg+xml',
+    '.html': 'text/html',
+    '.htm': 'text/html',
+    '.xml': 'application/xml',
+    '.js': 'application/javascript',
+    '.json': 'application/json',
+    '.pdf': 'application/pdf',
+  };
+  return types[extname(name).toLowerCase()] ?? 'application/octet-stream';
 }
