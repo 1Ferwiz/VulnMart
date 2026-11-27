@@ -2,7 +2,7 @@
 
 Advanced Cyber Security course project — Cairo University, Faculty of Engineering. A two-person team is building a marketplace for an authorized, isolated security laboratory. **Never deploy this application publicly, expose it through tunnels, or use real personal/payment data.**
 
-## Current checkpoint — 26 November 2026
+## Current checkpoint
 
 ### Database and infrastructure foundation
 
@@ -28,9 +28,7 @@ See the [account API contract](docs/module-a-api.md), the [integrated Module A i
 |---|---|
 | Backend merged | Nine guarded admin endpoints and one public configuration endpoint merged into `main` at `e45dd43` in PR #4 |
 | Backend independently verified | NestJS build, 55/55 unit tests, and 7/7 end-to-end tests passed, with zero failures or skips. The isolated Docker stack connected to PostgreSQL with all nine seeded users. |
-| Frontend | Teammate implementation and API integration pending |
-| Assigned educational scenario | Teammate implementation and review pending |
-| Full module integration | Pending frontend, assigned scenario, and integrated review and testing |
+| Integration | Administration UI and educational scenario merged in PR #7 at `3134619`. Manual browser and security scenario verification remain pending. |
 
 See the [Module B API contract](docs/module-b-api.md) and [Module B threat controls](docs/module-b-threat-controls.md).
 
@@ -40,9 +38,7 @@ See the [Module B API contract](docs/module-b-api.md) and [Module B threat contr
 |---|---|
 | Backend merged | All 17 approved catalog routes merged into `main` at `1ff2381` in PR #5 |
 | Backend independently verified | NestJS build succeeded and 74/74 automated tests passed with zero failures or skips. Both isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
-| Frontend and API integration | Pending teammate work |
-| Assigned educational scenarios | Pending teammate work and review |
-| Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
+| Integration | Catalog UI and educational scenarios merged in PR #7 at `3134619`. Manual browser and security scenario verification remain pending. |
 
 See the [catalog API contract](docs/module-c-api.md), [independent verification and reseed evidence](docs/module-c-api.md#verification), and [Module C threat controls](docs/module-c-threat-controls.md).
 
@@ -50,13 +46,17 @@ See the [catalog API contract](docs/module-c-api.md), [independent verification 
 
 | Milestone | Status |
 |---|---|
-| Backend complete | All 10 approved transaction routes on `feature/backend-transactions` |
+| Backend merged | All 10 transaction routes merged in PR #6 at `e6c0415` |
 | Independently verified | At `dd2697d`, the NestJS build and all 85 automated tests passed with zero failures or skips. All three isolated Compose stacks started with healthy PostgreSQL databases, nine seeded users each, and successful migration and seed jobs. |
-| Frontend and API integration | Pending teammate work |
-| Assigned educational scenarios | Pending teammate work and review |
-| Full module integration | Pending frontend integration, scenario work, and integrated review and testing |
+| Integration | Commerce UI and educational scenarios merged in PR #8 at `ab6d26c`. Manual browser and security scenario verification remain pending. |
 
-The backend defines 50 routes across Modules A–D, including the database diagnostic at `/api/`. Module D uses the existing 18 application tables, five migrations, and 14 custom PostgreSQL `CHECK` constraints. Fresh fixture wallets start at zero. An opt-in development CLI can fund the two eligible demo wallets. See the [transactions API and verification record](docs/module-d-api.md), [demo funding instructions](docs/module-d-api.md#development-demo-funding), and [Module D threat controls](docs/module-d-threat-controls.md).
+Fresh fixture wallets start at zero. An opt-in development CLI can fund the two eligible demo wallets. See the [transactions API and verification record](docs/module-d-api.md), [demo funding instructions](docs/module-d-api.md#development-demo-funding), and [Module D threat controls](docs/module-d-threat-controls.md).
+
+### Module E — Files and Data Management
+
+The integrated A–D baseline at `ab6d26c` passed independent API and frontend Docker builds and 85/85 automated tests with zero failures or skips. It defines 50 routes including the diagnostic.
+
+The Module E backend on `feature/backend-files` adds seven upload, file manager, XML import, CSV export, and remote fetch routes, bringing the application total to **57**. File metadata uses the existing schema. Docker persists file contents in the API-only `file_data` volume. Module E frontend integration and the assigned educational scenarios remain pending teammate work. See the [Module E API and verification record](docs/module-e-api.md) and [Module E threat controls](docs/module-e-threat-controls.md).
 
 ## Getting started (Windows PowerShell)
 
@@ -178,10 +178,10 @@ Review generated SQL for destructive changes before applying it. Normal Compose 
 | B Administration | Three roles, dashboard counts, user listing and details, role changes, ban/unban, audit logs, and admin and public settings |
 | C Catalog | Public browsing and reviews, seller-owned products, admin category and review operations, and maintenance enforcement |
 | D Commerce | Cart, checkout, coupons, orders/status, wallet transfers, CSV invoices |
-| E Files | Upload/download, CSV/JSON/XML import, export, URL fetch |
+| E Files | Upload, download, file manager, XML product import, CSV product export, restricted URL fetch |
 | F API | Versioned JSON REST /api/v1, login, Swagger, legacy /api/v0 |
 
-Course targets include at least 30 endpoints, at least 10 tables, three roles with seeded accounts, a browser UI, a documented application port, automatic migrations and seeding, both contributors visible, and reproducible builds. The current backend meets the endpoint, table, role, and automatic initialization targets. The account UI is integrated. Catalog and administration screens and the required Makefile targets `up`, `down`, `seed`, and `sec-test` remain pending.
+Course targets include at least 30 endpoints, at least 10 tables, three roles with seeded accounts, a browser UI, a documented application port, automatic migrations and seeding, both contributors visible, and reproducible builds. The current backend meets the endpoint, table, role, and automatic initialization targets. The A–D UIs are integrated. Manual browser verification and the required Makefile targets `up`, `down`, `seed`, and `sec-test` remain pending.
 
 ## Security course workflow
 
@@ -191,8 +191,8 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ## Next tasks
 
-1. Continue backend work on Modules E and F. Apply the maintenance guard to designated file routes as they are added.
-2. Implement and integrate the administration, catalog, and transactions UI using the [Module B API contract](docs/module-b-api.md), [Module C API contract](docs/module-c-api.md), and [Module D API contract](docs/module-d-api.md).
+1. Review the Module E backend and continue backend work on Module F.
+2. Integrate the Module E UI and complete manual browser verification during final integration. See the [Module E API contract](docs/module-e-api.md).
 3. Add course evidence, Makefile targets (`up`, `down`, `seed`, `sec-test`), threat-model export, controlled manifest, and separate Phase 3 network-level regression tests.
 4. Complete the vulnerable-lab assessment, remediation, regression testing and release tags in course order.
 
@@ -206,14 +206,14 @@ Preserve the agreed selection IDs R1–R8 and E1, E8, E11, E16, E20, E29, E31, E
 
 ### Frontend teammate: start here
 
-Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes the account milestone and the Module B and C backends. The transaction contract applies to `feature/backend-transactions`.
+Accept the private collaborator invitation, install Git and Node.js 24 LTS, and use VS Code if preferred. Use Docker Desktop for full-stack integration. `main` includes integrated Modules A–D. Module E frontend work can use the file API on `feature/backend-files`.
 
-To start administration or catalog frontend work, create a branch from updated `main` as shown below. For transaction integration, run a checkout containing the Module D backend.
+To start Module E frontend work, create a frontend branch from a checkout containing the Module E backend.
 
 ```powershell
 git clone https://github.com/1Ferwiz/VulnMart.git
 cd VulnMart
-git switch -c feature/frontend-admin
+git switch -c feature/frontend-files feature/backend-files
 cd app/web
 npm ci
 npm run dev -- --host 127.0.0.1
@@ -230,7 +230,7 @@ Open the Vite development URL printed in the terminal (normally `http://127.0.0.
 - B: admin dashboard, users, role management, ban/unban, audit records and settings.
 - C: product listing, search/filter/sort/pagination, detail/reviews and seller CRUD forms.
 - D: cart, checkout/coupon UI, order list/details/status, wallet and transfer forms, invoice download.
-- E: file manager, upload/download, CSV/JSON/XML import, export and remote file request UI.
+- E: file manager, upload/download, XML product import, CSV export and remote file request UI.
 - F: integrate versioned REST endpoints as supplied by backend; backend owner maintains Swagger and legacy API.
 - Final: browser integration for all three roles, responsive/accessibility checks, build verification and frontend regression tests.
 
