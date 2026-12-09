@@ -4,7 +4,7 @@
 // `make sec-test` runs this and prints a result line per finding; exit code = number of
 // tests whose secure assertion did not hold (so v1 exits non-zero, v2 exits 0).
 import { readdir } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BASE_URL } from './lib/config.mjs';
 import { closeDb } from './lib/db.mjs';
@@ -28,7 +28,8 @@ const only = filter.length ? new Set(filter.map((s) => s.toUpperCase())) : null;
 const files = (await readdir(testsDir)).filter((f) => f.endsWith('.test.mjs'));
 const byId = new Map();
 for (const f of files) {
-  const mod = await import(join(testsDir, f));
+  // pathToFileURL is required on Windows, where a bare C:\... path is not a valid ESM specifier.
+  const mod = await import(pathToFileURL(join(testsDir, f)).href);
   if (mod.id) byId.set(mod.id, mod);
 }
 
