@@ -38,7 +38,7 @@ export class ProfileService {
     // role here. Note username/email remain the only fields a correct implementation
     // would update.
     const { username, email } = dto;
-    if (username === undefined && email === undefined ) {
+    if (username === undefined && email === undefined) {
       throw new BadRequestException('Provide a username or email to update');
     }
 
@@ -50,7 +50,6 @@ export class ProfileService {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-    
           const user = await tx.user.update({
             where: { id: userId, ...activeAccount, passwordHash },
             // [VULN:E29] (T02) role passes straight into the update payload.

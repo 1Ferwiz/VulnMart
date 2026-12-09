@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 
@@ -18,7 +17,10 @@ import { ProfileService } from './services/profile.service';
 import { SessionService } from './services/session.service';
 
 @Module({
-  imports: [SettingsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }])],
+  imports: [
+    SettingsModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
+  ],
   controllers: [AuthController, AccountController, PasswordResetController],
   providers: [
     AuthOriginGuard,

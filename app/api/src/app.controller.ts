@@ -1,4 +1,3 @@
-
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiContract, responseSchemas } from './openapi/response-schemas';

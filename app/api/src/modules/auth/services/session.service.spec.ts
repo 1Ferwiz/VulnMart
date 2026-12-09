@@ -1,11 +1,7 @@
-
 import { createHash } from 'node:crypto';
 import { Role } from '@prisma/client';
 
-import {
-  SessionService,
-  SESSION_DURATION_MS,
-} from './session.service';
+import { SessionService, SESSION_DURATION_MS } from './session.service';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 
 describe('SessionService', () => {
@@ -28,9 +24,7 @@ describe('SessionService', () => {
     },
   };
 
-  const service = new SessionService(
-    mockPrisma as unknown as PrismaService,
-  );
+  const service = new SessionService(mockPrisma as unknown as PrismaService);
 
   const activeSession = {
     id: '11111111-1111-4111-8111-111111111111',
@@ -86,8 +80,14 @@ describe('SessionService', () => {
   });
 
   it('generates unique tokens for different sessions', async () => {
-    const first = await service.createSession(activeSession.userId, passwordHash);
-    const second = await service.createSession(activeSession.userId, passwordHash);
+    const first = await service.createSession(
+      activeSession.userId,
+      passwordHash,
+    );
+    const second = await service.createSession(
+      activeSession.userId,
+      passwordHash,
+    );
 
     expect(first.token).not.toBe(second.token);
   });
@@ -113,9 +113,7 @@ describe('SessionService', () => {
 
     expect(sessionFindUnique).toHaveBeenCalledWith({
       where: {
-        tokenHash: createHash('sha256')
-          .update('test-token')
-          .digest('hex'),
+        tokenHash: createHash('sha256').update('test-token').digest('hex'),
       },
       select: {
         id: true,
@@ -142,9 +140,7 @@ describe('SessionService', () => {
   it('rejects an unknown session', async () => {
     sessionFindUnique.mockResolvedValue(null);
 
-    await expect(
-      service.validateSession('unknown-token'),
-    ).resolves.toBeNull();
+    await expect(service.validateSession('unknown-token')).resolves.toBeNull();
   });
 
   it('rejects a revoked session', async () => {
@@ -153,9 +149,7 @@ describe('SessionService', () => {
       revokedAt: new Date(),
     });
 
-    await expect(
-      service.validateSession('revoked-token'),
-    ).resolves.toBeNull();
+    await expect(service.validateSession('revoked-token')).resolves.toBeNull();
   });
 
   it('rejects an expired session', async () => {
@@ -164,9 +158,7 @@ describe('SessionService', () => {
       expiresAt: new Date(Date.now() - 1000),
     });
 
-    await expect(
-      service.validateSession('expired-token'),
-    ).resolves.toBeNull();
+    await expect(service.validateSession('expired-token')).resolves.toBeNull();
   });
 
   it('rejects a session belonging to a banned user', async () => {
@@ -202,9 +194,7 @@ describe('SessionService', () => {
 
     expect(sessionUpdateMany).toHaveBeenCalledWith({
       where: {
-        tokenHash: createHash('sha256')
-          .update('session-token')
-          .digest('hex'),
+        tokenHash: createHash('sha256').update('session-token').digest('hex'),
         revokedAt: null,
       },
       data: {
