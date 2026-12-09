@@ -96,7 +96,9 @@ export class PasswordResetService {
     // present, so an attacker who sends `Host: evil.example` during forgot-password
     // receives a poisoned link; if the victim opens it, the single-use token reaches
     // the attacker's server. Phase 3 builds the link only from publicOrigin.
-    const base = host ? `http://${host}` : publicOrigin;
+    void host;
+
+    const base = publicOrigin;
     const url = new URL('/reset-password', base);
     url.hash = new URLSearchParams({ token }).toString();
 

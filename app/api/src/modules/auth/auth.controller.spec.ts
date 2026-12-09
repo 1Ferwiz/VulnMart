@@ -1,14 +1,13 @@
-
-import {
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import type { Response } from 'express';
 import { Role } from '@prisma/client';
 import type { AuthenticatedRequest } from './guards/session-auth.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { SessionService, SESSION_DURATION_MS } from './services/session.service';
+import {
+  SessionService,
+  SESSION_DURATION_MS,
+} from './services/session.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { sessionCookieOptions } from './auth-http';
 
@@ -43,7 +42,6 @@ describe('AuthController - Login', () => {
     clearCookie: jest.fn(),
   };
 
-
   const controller = new AuthController(
     mockAuthService as unknown as AuthService,
     mockSessionService as unknown as SessionService,
@@ -71,11 +69,12 @@ describe('AuthController - Login', () => {
       mockResponse as unknown as Response,
     );
 
-    expect(mockAuthService.validateCredentials)
-      .toHaveBeenCalledWith(loginDto);
+    expect(mockAuthService.validateCredentials).toHaveBeenCalledWith(loginDto);
 
-    expect(mockSessionService.createSession)
-      .toHaveBeenCalledWith(publicUser.id, passwordHash);
+    expect(mockSessionService.createSession).toHaveBeenCalledWith(
+      publicUser.id,
+      passwordHash,
+    );
 
     expect(result).toEqual({
       user: publicUser,
@@ -84,10 +83,7 @@ describe('AuthController - Login', () => {
   });
 
   it('sets an HttpOnly session cookie', async () => {
-    await controller.login(
-      loginDto,
-      mockResponse as unknown as Response,
-    );
+    await controller.login(loginDto, mockResponse as unknown as Response);
 
     // Assert against the live cookie options so R6's relaxed flags are reflected here.
     expect(mockResponse.cookie).toHaveBeenCalledWith(
@@ -109,8 +105,7 @@ describe('AuthController - Login', () => {
     expect(result).not.toHaveProperty('token');
     expect(result).not.toHaveProperty('passwordHash');
     expect(result.user).not.toHaveProperty('passwordHash');
-    expect(JSON.stringify(result))
-      .not.toContain('synthetic-session-token');
+    expect(JSON.stringify(result)).not.toContain('synthetic-session-token');
   });
 
   it('does not create a session for invalid credentials', async () => {
@@ -119,14 +114,10 @@ describe('AuthController - Login', () => {
     );
 
     await expect(
-      controller.login(
-        loginDto,
-        mockResponse as unknown as Response,
-      ),
+      controller.login(loginDto, mockResponse as unknown as Response),
     ).rejects.toThrow(UnauthorizedException);
 
-    expect(mockSessionService.createSession)
-      .not.toHaveBeenCalled();
+    expect(mockSessionService.createSession).not.toHaveBeenCalled();
 
     expect(mockResponse.cookie).not.toHaveBeenCalled();
   });
@@ -137,18 +128,13 @@ describe('AuthController - Login', () => {
     );
 
     await expect(
-      controller.login(
-        loginDto,
-        mockResponse as unknown as Response,
-      ),
+      controller.login(loginDto, mockResponse as unknown as Response),
     ).rejects.toThrow(ForbiddenException);
 
-    expect(mockSessionService.createSession)
-      .not.toHaveBeenCalled();
+    expect(mockSessionService.createSession).not.toHaveBeenCalled();
 
     expect(mockResponse.cookie).not.toHaveBeenCalled();
   });
-
 
   describe('Current authenticated user', () => {
     it('returns the authenticated user from the request', () => {
@@ -183,8 +169,6 @@ describe('AuthController - Login', () => {
       );
     });
   });
-
-
 
   describe('Logout', () => {
     const testToken = 'synthetic-logout-token';
@@ -224,7 +208,6 @@ describe('AuthController - Login', () => {
     });
   });
 
-
   describe('Logout All Sessions', () => {
     const authenticatedRequest = {
       cookies: {
@@ -242,11 +225,11 @@ describe('AuthController - Login', () => {
         mockResponse as unknown as Response,
       );
 
-      expect(mockSessionService.revokeAllSessions)
-        .toHaveBeenCalledWith(publicUser.id);
+      expect(mockSessionService.revokeAllSessions).toHaveBeenCalledWith(
+        publicUser.id,
+      );
 
-      expect(mockSessionService.revokeAllSessions)
-        .toHaveBeenCalledTimes(1);
+      expect(mockSessionService.revokeAllSessions).toHaveBeenCalledTimes(1);
     });
 
     it('clears the current browser session cookie', async () => {
@@ -302,17 +285,14 @@ describe('AuthController - Login', () => {
         ),
       ).resolves.toBeUndefined();
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledTimes(1);
+      expect(mockAuthService.changePassword).toHaveBeenCalledTimes(1);
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledWith(
-          publicUser.id,
-          changePasswordDto,
-        );
+      expect(mockAuthService.changePassword).toHaveBeenCalledWith(
+        publicUser.id,
+        changePasswordDto,
+      );
 
-      expect(mockResponse.clearCookie)
-        .toHaveBeenCalledTimes(1);
+      expect(mockResponse.clearCookie).toHaveBeenCalledTimes(1);
 
       expect(mockResponse.clearCookie).toHaveBeenCalledWith(
         'vm_session',
@@ -321,30 +301,22 @@ describe('AuthController - Login', () => {
 
       expect(
         mockAuthService.changePassword.mock.invocationCallOrder[0],
-      ).toBeLessThan(
-        mockResponse.clearCookie.mock.invocationCallOrder[0],
-      );
+      ).toBeLessThan(mockResponse.clearCookie.mock.invocationCallOrder[0]);
 
-      expect(mockSessionService.revokeSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeSession).not.toHaveBeenCalled();
 
-      expect(mockSessionService.revokeAllSessions)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeAllSessions).not.toHaveBeenCalled();
 
-      expect(mockSessionService.createSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.createSession).not.toHaveBeenCalled();
 
-      expect(mockResponse.cookie)
-        .not.toHaveBeenCalled();
+      expect(mockResponse.cookie).not.toHaveBeenCalled();
     });
     it('does not clear the session cookie when the current password is incorrect', async () => {
       const unauthorizedError = new UnauthorizedException(
         'Current password is incorrect',
       );
 
-      mockAuthService.changePassword.mockRejectedValueOnce(
-        unauthorizedError,
-      );
+      mockAuthService.changePassword.mockRejectedValueOnce(unauthorizedError);
 
       await expect(
         controller.changePassword(
@@ -354,37 +326,28 @@ describe('AuthController - Login', () => {
         ),
       ).rejects.toBe(unauthorizedError);
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledTimes(1);
+      expect(mockAuthService.changePassword).toHaveBeenCalledTimes(1);
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledWith(
-          publicUser.id,
-          changePasswordDto,
-        );
+      expect(mockAuthService.changePassword).toHaveBeenCalledWith(
+        publicUser.id,
+        changePasswordDto,
+      );
 
-      expect(mockResponse.clearCookie)
-        .not.toHaveBeenCalled();
+      expect(mockResponse.clearCookie).not.toHaveBeenCalled();
 
-      expect(mockSessionService.revokeSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeSession).not.toHaveBeenCalled();
 
-      expect(mockSessionService.revokeAllSessions)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeAllSessions).not.toHaveBeenCalled();
 
-      expect(mockSessionService.createSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.createSession).not.toHaveBeenCalled();
 
-      expect(mockResponse.cookie)
-        .not.toHaveBeenCalled();
+      expect(mockResponse.cookie).not.toHaveBeenCalled();
     });
 
     it('does not clear the session cookie when password change fails unexpectedly', async () => {
       const serviceError = new Error('Database unavailable');
 
-      mockAuthService.changePassword.mockRejectedValueOnce(
-        serviceError,
-      );
+      mockAuthService.changePassword.mockRejectedValueOnce(serviceError);
 
       await expect(
         controller.changePassword(
@@ -394,30 +357,22 @@ describe('AuthController - Login', () => {
         ),
       ).rejects.toBe(serviceError);
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledTimes(1);
+      expect(mockAuthService.changePassword).toHaveBeenCalledTimes(1);
 
-      expect(mockAuthService.changePassword)
-        .toHaveBeenCalledWith(
-          publicUser.id,
-          changePasswordDto,
-        );
+      expect(mockAuthService.changePassword).toHaveBeenCalledWith(
+        publicUser.id,
+        changePasswordDto,
+      );
 
-      expect(mockResponse.clearCookie)
-        .not.toHaveBeenCalled();
+      expect(mockResponse.clearCookie).not.toHaveBeenCalled();
 
-      expect(mockSessionService.revokeSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeSession).not.toHaveBeenCalled();
 
-      expect(mockSessionService.revokeAllSessions)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.revokeAllSessions).not.toHaveBeenCalled();
 
-      expect(mockSessionService.createSession)
-        .not.toHaveBeenCalled();
+      expect(mockSessionService.createSession).not.toHaveBeenCalled();
 
-      expect(mockResponse.cookie)
-        .not.toHaveBeenCalled();
+      expect(mockResponse.cookie).not.toHaveBeenCalled();
     });
-
   });
 });

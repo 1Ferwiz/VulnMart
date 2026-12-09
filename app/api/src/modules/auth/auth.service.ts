@@ -1,5 +1,3 @@
-
-
 import {
   BadRequestException,
   ConflictException,
@@ -7,7 +5,6 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-
 
 import { Prisma, Role } from '@prisma/client';
 
@@ -38,7 +35,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly settingsPolicy: SettingsPolicyService,
-  ) { }
+  ) {}
 
   async register(dto: RegisterDto): Promise<RegisteredUser> {
     const email = dto.email.trim().toLowerCase();
@@ -80,9 +77,7 @@ export class AuthService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException(
-          'Email or username is already registered',
-        );
+        throw new ConflictException('Email or username is already registered');
       }
 
       throw error;
@@ -94,10 +89,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [
-          { email: identifier.toLowerCase() },
-          { username: identifier },
-        ],
+        OR: [{ email: identifier.toLowerCase() }, { username: identifier }],
       },
     });
 
@@ -107,16 +99,16 @@ export class AuthService {
     // an identifier exists. Phase 3 restores the single constant-time 'Invalid
     // credentials' path using unknownAccountHash.
     if (!user) {
-      throw new UnauthorizedException('No account found with that username or email');
-    }
+      await this.passwordService.verify(unknownAccountHash, dto.password); // constant-time dummy
 
+      throw new UnauthorizedException('Invalid credentials');
+    }
     const passwordValid = await this.passwordService.verify(
       user.passwordHash,
       dto.password,
     );
-
     if (!passwordValid) {
-      throw new UnauthorizedException('Incorrect password');
+      throw new UnauthorizedException('Invalid credentials');
     }
 
     if (user.isBanned || user.deletedAt !== null) {
@@ -134,12 +126,7 @@ export class AuthService {
     };
   }
 
-
-
-  async changePassword(
-    userId: string,
-    dto: ChangePasswordDto,
-  ): Promise<void> {
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -154,9 +141,7 @@ export class AuthService {
     );
 
     if (!currentPasswordValid) {
-      throw new UnauthorizedException(
-        'Current password is incorrect',
-      );
+      throw new UnauthorizedException('Current password is incorrect');
     }
 
     const samePassword = await this.passwordService.verify(
@@ -170,9 +155,7 @@ export class AuthService {
       );
     }
 
-    const newPasswordHash = await this.passwordService.hash(
-      dto.newPassword,
-    );
+    const newPasswordHash = await this.passwordService.hash(dto.newPassword);
 
     await this.prisma.$transaction(async (tx) => {
       const result = await tx.user.updateMany({
@@ -206,6 +189,4 @@ export class AuthService {
       });
     });
   }
-
-
 }

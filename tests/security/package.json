@@ -1,0 +1,16 @@
+{
+  "name": "vulnmart-security-tests",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Phase 3 automated security tests: one real-attack test per lab vulnerability.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "pg": "8.13.1"
+  },
+  "optionalDependencies": {
+    "playwright": "1.49.1"
+  }
+}

@@ -40,7 +40,7 @@ export class UpdateProfileDto {
   // caller-supplied role, which ProfileService writes straight to the user row, letting
   // a CUSTOMER self-promote to SELLER/ADMIN via PATCH /me. This is a distinct root
   // cause from the R7/E31 authorization gaps. Phase 3 removes role from this DTO.
-  @ValidateIf((_dto, value: unknown) => value !== undefined)
-  @IsEnum(Role)
-  role?: Role;
+  // @ValidateIf((_dto, value: unknown) => value !== undefined)
+  // @IsEnum(Role)
+  // role?: Role;
 }
