@@ -34,10 +34,10 @@ export const sessionCookie = 'vm_session';
 // CSRF chain (R4) relies on the removed server-side origin check, and the HTTPS lab
 // profile can set sameSite 'none' for full cross-site exploitation.
 export const sessionCookieOptions: CookieOptions = {
-  path: '/',
-  httpOnly: false,
-  secure: false,
-  sameSite: 'lax',
+path: '/',
+httpOnly: true,
+secure: publicOrigin.startsWith('https:'),  // true on the HTTPS lab profile, false on the HTTP lab profile
+sameSite: 'lax',
 };
 
 export function safeReturnPath(value: string): string {

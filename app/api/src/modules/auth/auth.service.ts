@@ -107,16 +107,14 @@ export class AuthService {
     // an identifier exists. Phase 3 restores the single constant-time 'Invalid
     // credentials' path using unknownAccountHash.
     if (!user) {
-      throw new UnauthorizedException('No account found with that username or email');
+    await this.passwordService.verify(unknownAccountHash, dto.password);  // constant-time dummy
+
+    throw new UnauthorizedException('Invalid credentials');
     }
-
-    const passwordValid = await this.passwordService.verify(
-      user.passwordHash,
-      dto.password,
-    );
-
+    const passwordValid = await this.passwordService.verify(user.passwordHash, 
+    dto.password);
     if (!passwordValid) {
-      throw new UnauthorizedException('Incorrect password');
+    throw new UnauthorizedException('Invalid credentials');
     }
 
     if (user.isBanned || user.deletedAt !== null) {

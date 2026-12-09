@@ -18,7 +18,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiContract, responseSchemas } from '../../openapi/response-schemas';
 
 import { AuthService, RegisteredUser } from './auth.service';
-import { sessionCookie, sessionCookieOptions } from './auth-http';
+
 import { AuthOriginGuard } from './guards/auth-origin.guard';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -29,7 +29,7 @@ import {
 } from './services/session.service';
 
 
-
+import { safeReturnPath, sessionCookie, sessionCookieOptions } from './auth-http';
 import { SessionAuthGuard } from './guards/session-auth.guard';
 import type { AuthenticatedRequest } from './guards/session-auth.guard';
 
@@ -90,7 +90,7 @@ export class AuthController {
     return {
       user,
       expiresAt: session.expiresAt,
-      ...(typeof dto.returnTo === 'string' ? { returnTo: dto.returnTo } : {}),
+      ...(typeof dto.returnTo === 'string' ? { returnTo: safeReturnPath(dto.returnTo) } : {}),
     };
   }
 
@@ -131,8 +131,7 @@ export class AuthController {
     // [VULN:R6] (T04) Logout clears the browser cookie but does NOT revoke the
     // server-side session. A captured/compromised session ID therefore stays valid
     // after the user "logs out". Phase 3 restores the revokeSession call below.
-    void this.sessionService;
-    void (request.cookies[sessionCookie] as string);
+    await this.sessionService.revokeSession(request.cookies[sessionCookie] as string);
 
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
