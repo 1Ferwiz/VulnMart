@@ -56,7 +56,8 @@ function sourceUrl(value: string) {
     !['http:', 'https:'].includes(url.protocol) ||
     url.username ||
     url.password ||
-    url.hash
+    url.hash     ||
+    url.port
     // [VULN:E36] (T10) The explicit-port rejection is removed, so SSRF can target
     // internal services on their real ports (http://api:3000, http://mailpit:8025,
     // http://db:5432, ...), not just port 80. Phase 3 restores `|| url.port`.
@@ -115,9 +116,9 @@ export class RemoteFetchService {
     // loopback/RFC1918 targets. The fetched bytes are then stored and downloadable, so a
     // text response is exfiltrated. Phase 3 restores `this.allowed.has(url.href)` and the
     // `publicAddress` destination checks below.
-    void this.allowed;
-    void publicAddress;
-
+    if (!this.allowed.has(url.href)) {
+        throw new ForbiddenException('Remote source is not allowed');
+    }
     const signal = AbortSignal.timeout(5000);
     let cancel: (() => void) | undefined;
     try {
@@ -135,6 +136,9 @@ export class RemoteFetchService {
 
       // [VULN:E36] Connect to the first resolved address with no public-range check.
       const [{ address, family }] = addresses;
+      if (!publicAddress(address, family)) {
+        throw new ForbiddenException('Remote address is not allowed');
+      }
       const get = url.protocol === 'https:' ? getHttps : getHttp;
       const buffer = await new Promise<Buffer>((resolve, reject) => {
         const request = get(
