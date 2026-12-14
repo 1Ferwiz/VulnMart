@@ -1,4 +1,3 @@
-
 import {
   IsEmail,
   IsNotEmpty,
@@ -14,8 +13,7 @@ export class RegisterDto {
   @MinLength(3)
   @MaxLength(30)
   @Matches(/^[a-zA-Z0-9_]+$/, {
-    message:
-      'Username may contain only letters, numbers, and underscores',
+    message: 'Username may contain only letters, numbers, and underscores',
   })
   username!: string;
 

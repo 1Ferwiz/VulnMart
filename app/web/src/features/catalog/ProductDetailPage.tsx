@@ -101,10 +101,7 @@ export function ProductDetailPage() {
               injected as raw HTML rather than rendered as a text node, so markup saved in
               the description executes in every shopper's browser. Phase 3 renders it as
               text: <p className="detail-desc">{product.description}</p> */}
-          <p
-            className="detail-desc"
-            dangerouslySetInnerHTML={{ __html: product.description }}
-          />
+          <p className="detail-desc">{product.description}</p>
           <AddToCart productId={product.id} inStock={product.stock > 0} />
         </div>
       </div>
@@ -147,10 +144,7 @@ function ReviewItem({ review }: { review: Review }) {
       {/* [VULN:R2] (T06) Stored XSS. Review bodies are rendered as raw HTML, so a review
           containing markup/script runs in the browser of everyone who views the product.
           Phase 3 renders the body as text: <p>{review.body}</p> */}
-      <p
-        className="review-body"
-        dangerouslySetInnerHTML={{ __html: review.body }}
-      />
+      <p className="review-body">{review.body}</p>
     </li>
   )
 }

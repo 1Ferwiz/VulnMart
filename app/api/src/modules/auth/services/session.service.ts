@@ -1,4 +1,3 @@
-
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -15,7 +14,10 @@ export class SessionService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  async createSession(userId: string, verifiedPasswordHash: string): Promise<{
+  async createSession(
+    userId: string,
+    verifiedPasswordHash: string,
+  ): Promise<{
     token: string;
     expiresAt: Date;
   }> {
@@ -60,9 +62,6 @@ export class SessionService {
             avatarUrl: true,
             isBanned: true,
             deletedAt: true,
-            passwordHash: true,
-            createdAt: true,
-            updatedAt: true,
           },
         },
       },
@@ -95,11 +94,8 @@ export class SessionService {
         username: session.user.username,
         role: session.user.role,
         avatarUrl: session.user.avatarUrl,
-        passwordHash: session.user.passwordHash,
         isBanned: session.user.isBanned,
         deletedAt: session.user.deletedAt,
-        createdAt: session.user.createdAt,
-        updatedAt: session.user.updatedAt,
       },
     };
   }

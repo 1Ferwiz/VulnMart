@@ -25,10 +25,12 @@ class ProductListDto extends PaginationDto {
   // [VULN:E1] (T01) The UUID guard on the category filter is removed so an arbitrary
   // string reaches the concatenated SQL in ProductsService.list(). Phase 3 restores
   // `@IsUUID()` here. (Seller listings share this DTO; the public catalog is the target.)
+  
+  //@IsString()
+ // @MaxLength(254)
+  //@Matches(/^[^\p{Cc}]*$/u)
   @optional
-  @IsString()
-  @MaxLength(254)
-  @Matches(/^[^\p{Cc}]*$/u)
+  @IsUUID()
   categoryId?: string;
 
   @optional

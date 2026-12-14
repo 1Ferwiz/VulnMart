@@ -68,11 +68,10 @@ export class AdminController {
   @ApiContract({
     summary: 'List user accounts',
     schema: responseSchemas.users,
-    roles: [Role.ADMIN, Role.SELLER, Role.CUSTOMER],
-    errors: [400, 401, 403],
+    roles: [Role.ADMIN],
+    errors: [401, 403],
   })
   @Get('users')
-  @Roles([Role.ADMIN, Role.SELLER, Role.CUSTOMER])
   listUsers(@Query() query: ListUsersDto) {
     return this.users.list(query);
   }
@@ -80,12 +79,11 @@ export class AdminController {
   @ApiContract({
     summary: 'Get a user account',
     schema: responseSchemas.user,
-    roles: [Role.ADMIN, Role.SELLER, Role.CUSTOMER],
+    roles: [Role.ADMIN],
     uuidParam: 'id',
-    errors: [400, 401, 403, 404],
+    errors: [401, 403, 404],
   })
   @Get('users/:id')
-  @Roles([Role.ADMIN, Role.SELLER, Role.CUSTOMER])
   getUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.users.get(id);
   }

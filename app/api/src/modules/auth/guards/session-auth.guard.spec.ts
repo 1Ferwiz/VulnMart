@@ -1,13 +1,6 @@
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 
-import {
-  ExecutionContext,
-  UnauthorizedException,
-} from '@nestjs/common';
-
-import {
-  AuthenticatedRequest,
-  SessionAuthGuard,
-} from './session-auth.guard';
+import { AuthenticatedRequest, SessionAuthGuard } from './session-auth.guard';
 import { SessionService } from '../services/session.service';
 
 describe('SessionAuthGuard', () => {
@@ -31,9 +24,7 @@ describe('SessionAuthGuard', () => {
     },
   };
 
-  function createContext(
-    cookies?: Record<string, unknown>,
-  ): {
+  function createContext(cookies?: Record<string, unknown>): {
     context: ExecutionContext;
     request: AuthenticatedRequest;
   } {
@@ -58,9 +49,9 @@ describe('SessionAuthGuard', () => {
   it('rejects requests without a session cookie', async () => {
     const { context } = createContext();
 
-    await expect(
-      guard.canActivate(context),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
 
     expect(validateSession).not.toHaveBeenCalled();
   });
@@ -72,9 +63,9 @@ describe('SessionAuthGuard', () => {
       vm_session: 'invalid-token',
     });
 
-    await expect(
-      guard.canActivate(context),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('accepts a valid session and attaches identity', async () => {
@@ -82,9 +73,7 @@ describe('SessionAuthGuard', () => {
       vm_session: 'valid-token',
     });
 
-    await expect(
-      guard.canActivate(context),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(context)).resolves.toBe(true);
 
     expect(validateSession).toHaveBeenCalledWith('valid-token');
     expect(request.auth).toEqual(validSession);
@@ -97,9 +86,9 @@ describe('SessionAuthGuard', () => {
       vm_session: 'expired-token',
     });
 
-    await expect(
-      guard.canActivate(context),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('rejects a non-string session cookie', async () => {
@@ -107,9 +96,9 @@ describe('SessionAuthGuard', () => {
       vm_session: ['invalid', 'tokens'],
     });
 
-    await expect(
-      guard.canActivate(context),
-    ).rejects.toThrow(UnauthorizedException);
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
 
     expect(validateSession).not.toHaveBeenCalled();
   });

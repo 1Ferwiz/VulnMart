@@ -1,5 +1,3 @@
-
-
 import {
   Body,
   Controller,
@@ -18,7 +16,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiContract, responseSchemas } from '../../openapi/response-schemas';
 
 import { AuthService, RegisteredUser } from './auth.service';
-import { sessionCookie, sessionCookieOptions } from './auth-http';
+
 import { AuthOriginGuard } from './guards/auth-origin.guard';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -28,12 +26,13 @@ import {
   SESSION_DURATION_MS,
 } from './services/session.service';
 
-
-
+import {
+  safeReturnPath,
+  sessionCookie,
+  sessionCookieOptions,
+} from './auth-http';
 import { SessionAuthGuard } from './guards/session-auth.guard';
 import type { AuthenticatedRequest } from './guards/session-auth.guard';
-
-
 
 @ApiTags('Accounts')
 @Controller('v1/auth')
@@ -42,7 +41,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly sessionService: SessionService,
-  ) { }
+  ) {}
 
   @ApiContract({
     summary: 'Register a customer account',
@@ -55,9 +54,7 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
-  async register(
-    @Body() dto: RegisterDto,
-  ): Promise<RegisteredUser> {
+  async register(@Body() dto: RegisterDto): Promise<RegisteredUser> {
     return this.authService.register(dto);
   }
 
@@ -75,8 +72,12 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { user, passwordHash } = await this.authService.validateCredentials(dto);
-    const session = await this.sessionService.createSession(user.id, passwordHash);
+    const { user, passwordHash } =
+      await this.authService.validateCredentials(dto);
+    const session = await this.sessionService.createSession(
+      user.id,
+      passwordHash,
+    );
 
     response.cookie(sessionCookie, session.token, {
       ...sessionCookieOptions,
@@ -90,10 +91,11 @@ export class AuthController {
     return {
       user,
       expiresAt: session.expiresAt,
-      ...(typeof dto.returnTo === 'string' ? { returnTo: dto.returnTo } : {}),
+      ...(typeof dto.returnTo === 'string'
+        ? { returnTo: safeReturnPath(dto.returnTo) }
+        : {}),
     };
   }
-
 
   @ApiContract({
     summary: 'Get the current session account',
@@ -110,8 +112,6 @@ export class AuthController {
       user: request.auth!.user,
     };
   }
-
-
 
   @ApiContract({
     summary: 'Clear the browser session cookie',
@@ -131,12 +131,12 @@ export class AuthController {
     // [VULN:R6] (T04) Logout clears the browser cookie but does NOT revoke the
     // server-side session. A captured/compromised session ID therefore stays valid
     // after the user "logs out". Phase 3 restores the revokeSession call below.
-    void this.sessionService;
-    void (request.cookies[sessionCookie] as string);
+    await this.sessionService.revokeSession(
+      request.cookies[sessionCookie] as string,
+    );
 
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
-
 
   @ApiContract({
     summary: 'Revoke all sessions for the current account',
@@ -160,7 +160,6 @@ export class AuthController {
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
 
-
   @ApiContract({
     summary: 'Change the password for the current account',
     status: 204,
@@ -183,6 +182,4 @@ export class AuthController {
 
     response.clearCookie(sessionCookie, sessionCookieOptions);
   }
-
-
 }

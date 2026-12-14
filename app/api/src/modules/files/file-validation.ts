@@ -1,6 +1,7 @@
 import {
-  BadRequestException,
-  PayloadTooLargeException,
+BadRequestException,
+PayloadTooLargeException,
+UnsupportedMediaTypeException
 } from '@nestjs/common';
 import { extname } from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -204,14 +205,27 @@ export async function validateFile(upload: UploadedBytes, isPublic: boolean) {
   // SVG/HTML file is served inline (see files.service download) and runs in the browser —
   // stored XSS via file upload. Phase 3 throws UnsupportedMediaType here and restores the
   // public-raster check.
-  if (!mimeType) {
-    mimeType = guessType(originalName);
-    bytes = buffer;
+//   if (!mimeType) {
+//     mimeType = guessType(originalName);
+//     bytes = buffer;
+//   }
+//   if (bytes.length > uploadLimit)
+//     throw new PayloadTooLargeException(
+//       'Normalized file exceeds the 5 MiB limit',
+//     );
+//   return { bytes, originalName, mimeType };
+// }
+
+if (!mimeType) {
+  throw new UnsupportedMediaTypeException(
+  'Only JPEG, PNG, WebP, PDF, TXT, or CSV files are accepted',
+  );
+  }
+  if (isPublic && !rasterTypes.includes(mimeType)) {
+  throw new UnsupportedMediaTypeException('Only image files can be public');
   }
   if (bytes.length > uploadLimit)
-    throw new PayloadTooLargeException(
-      'Normalized file exceeds the 5 MiB limit',
-    );
+  throw new PayloadTooLargeException('Normalized file exceeds the 5 MiB limit');
   return { bytes, originalName, mimeType };
 }
 

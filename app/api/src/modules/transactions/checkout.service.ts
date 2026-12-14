@@ -137,9 +137,11 @@ export class CheckoutService {
         discountValue: Prisma.Decimal;
       }[]
     >`
-      SELECT id, "isActive", "expiresAt", "maxUses", "usedCount", "discountType", "discountValue"
+      SELECT id, "isActive", "expiresAt", "maxUses", "usedCount", "discountType", 
+      "discountValue"
       FROM "Coupon" WHERE code = ${code}
-    `;
+      FOR UPDATE
+      `;
     if (
       !coupon ||
       !coupon.isActive ||

@@ -26,12 +26,9 @@ describe('AppController (e2e)', () => {
   });
 
   it('GET /api returns the database diagnostic', () => {
-    return request(app.getHttpServer())
-      .get('/api')
-      .expect(200)
-      .expect({
-        message: 'VulnMart API connected to PostgreSQL',
-        userCount: 9,
-      });
+    return request(app.getHttpServer()).get('/api').expect(200).expect({
+      message: 'VulnMart API connected to PostgreSQL',
+      userCount: 9,
+    });
   });
 });

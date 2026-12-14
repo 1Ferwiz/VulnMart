@@ -35,8 +35,8 @@ export const sessionCookie = 'vm_session';
 // profile can set sameSite 'none' for full cross-site exploitation.
 export const sessionCookieOptions: CookieOptions = {
   path: '/',
-  httpOnly: false,
-  secure: false,
+  httpOnly: true,
+  secure: publicOrigin.startsWith('https:'), // true on the HTTPS lab profile, false on the HTTP lab profile
   sameSite: 'lax',
 };
 

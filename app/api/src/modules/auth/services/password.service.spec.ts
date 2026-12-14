@@ -1,4 +1,3 @@
-
 import { PasswordService } from './password.service';
 
 describe('PasswordService', () => {
@@ -21,9 +20,9 @@ describe('PasswordService', () => {
   it('rejects an incorrect password', async () => {
     const hash = await service.hash('VulnMartDemo123!');
 
-    await expect(
-      service.verify(hash, 'IncorrectPassword123!'),
-    ).resolves.toBe(false);
+    await expect(service.verify(hash, 'IncorrectPassword123!')).resolves.toBe(
+      false,
+    );
   });
 
   it('generates different hashes for identical passwords', async () => {

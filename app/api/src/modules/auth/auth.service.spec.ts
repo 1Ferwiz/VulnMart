@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   ConflictException,
@@ -51,8 +50,6 @@ describe('AuthService - Registration', () => {
     },
   };
 
-
-
   const mockPasswordService = {
     hash: jest.fn().mockResolvedValue('$argon2id$mockhash'),
     verify: jest.fn(),
@@ -62,7 +59,7 @@ describe('AuthService - Registration', () => {
 
   const service = new AuthService(
     mockPrisma as unknown as PrismaService,
-    mockPasswordService as unknown as PasswordService,
+    mockPasswordService,
     settingsPolicy as unknown as SettingsPolicyService,
   );
 
@@ -80,14 +77,16 @@ describe('AuthService - Registration', () => {
     mockPasswordService.verify.mockReset();
 
     userCreate.mockResolvedValue(registeredUser);
-    mockPasswordService.hash.mockResolvedValue(
-      '$argon2id$mockhash',
-    );
+    mockPasswordService.hash.mockResolvedValue('$argon2id$mockhash');
   });
 
   it('does not create an account when registration is disabled', async () => {
-    settingsPolicy.assertRegistrationEnabled.mockRejectedValueOnce(new ForbiddenException());
-    await expect(service.register(dto)).rejects.toBeInstanceOf(ForbiddenException);
+    settingsPolicy.assertRegistrationEnabled.mockRejectedValueOnce(
+      new ForbiddenException(),
+    );
+    await expect(service.register(dto)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(userCreate).not.toHaveBeenCalled();
   });
 
@@ -96,9 +95,7 @@ describe('AuthService - Registration', () => {
 
     expect(result).toEqual(registeredUser);
 
-    expect(mockPasswordService.hash).toHaveBeenCalledWith(
-      dto.password,
-    );
+    expect(mockPasswordService.hash).toHaveBeenCalledWith(dto.password);
 
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
 
@@ -144,18 +141,13 @@ describe('AuthService - Registration', () => {
 
   it('maps a duplicate constraint error to HTTP 409', async () => {
     userCreate.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError(
-        'Unique constraint failed',
-        {
-          code: 'P2002',
-          clientVersion: '6.19.3',
-        },
-      ),
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: '6.19.3',
+      }),
     );
 
-    await expect(service.register(dto)).rejects.toThrow(
-      ConflictException,
-    );
+    await expect(service.register(dto)).rejects.toThrow(ConflictException);
   });
 
   it('does not expose the password hash in its response', async () => {
@@ -166,15 +158,12 @@ describe('AuthService - Registration', () => {
   });
 
   it('propagates unexpected database errors', async () => {
-    userCreate.mockRejectedValue(
-      new Error('Simulated database failure'),
-    );
+    userCreate.mockRejectedValue(new Error('Simulated database failure'));
 
     await expect(service.register(dto)).rejects.toThrow(
       'Simulated database failure',
     );
   });
-
 
   describe('Credential Verification', () => {
     const loginUser = {
@@ -213,10 +202,7 @@ describe('AuthService - Registration', () => {
 
       expect(userFindFirst).toHaveBeenCalledWith({
         where: {
-          OR: [
-            { email: 'testuser' },
-            { username: 'testuser' },
-          ],
+          OR: [{ email: 'testuser' }, { username: 'testuser' }],
         },
       });
 
@@ -333,10 +319,7 @@ describe('AuthService - Registration', () => {
         .mockResolvedValueOnce(false);
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          changePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, changePasswordDto),
       ).resolves.toBeUndefined();
 
       expect(userFindUnique).toHaveBeenCalledWith({
@@ -392,10 +375,7 @@ describe('AuthService - Registration', () => {
       mockPasswordService.verify.mockResolvedValueOnce(false);
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          changePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, changePasswordDto),
       ).rejects.toThrow(UnauthorizedException);
 
       expect(userFindUnique).toHaveBeenCalledWith({
@@ -428,10 +408,7 @@ describe('AuthService - Registration', () => {
         .mockResolvedValueOnce(true);
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          samePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, samePasswordDto),
       ).rejects.toThrow(BadRequestException);
 
       expect(mockPasswordService.verify).toHaveBeenCalledTimes(2);
@@ -479,10 +456,7 @@ describe('AuthService - Registration', () => {
       userFindUnique.mockResolvedValue(user);
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          changePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, changePasswordDto),
       ).rejects.toThrow(UnauthorizedException);
 
       expect(userFindUnique).toHaveBeenCalledWith({
@@ -508,10 +482,7 @@ describe('AuthService - Registration', () => {
       userUpdateMany.mockResolvedValueOnce({ count: 0 });
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          changePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, changePasswordDto),
       ).rejects.toThrow(ConflictException);
 
       expect(mockPasswordService.verify).toHaveBeenCalledTimes(2);
@@ -550,10 +521,7 @@ describe('AuthService - Registration', () => {
       sessionUpdateMany.mockRejectedValueOnce(databaseError);
 
       await expect(
-        service.changePassword(
-          changePasswordUser.id,
-          changePasswordDto,
-        ),
+        service.changePassword(changePasswordUser.id, changePasswordDto),
       ).rejects.toBe(databaseError);
 
       expect(mockPasswordService.hash).toHaveBeenCalledWith(
@@ -576,12 +544,9 @@ describe('AuthService - Registration', () => {
         },
       });
 
-      expect(
-        userUpdateMany.mock.invocationCallOrder[0],
-      ).toBeLessThan(
+      expect(userUpdateMany.mock.invocationCallOrder[0]).toBeLessThan(
         sessionUpdateMany.mock.invocationCallOrder[0],
       );
     });
   });
-
 });

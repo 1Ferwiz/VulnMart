@@ -37,8 +37,8 @@ export class ProfileService {
     // authorization check, so clients can set their own role. Phase 3 stops reading
     // role here. Note username/email remain the only fields a correct implementation
     // would update.
-    const { username, email, role } = dto;
-    if (username === undefined && email === undefined && role === undefined) {
+    const { username, email } = dto;
+    if (username === undefined && email === undefined) {
       throw new BadRequestException('Provide a username or email to update');
     }
 
@@ -50,17 +50,10 @@ export class ProfileService {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
-          if (role !== undefined) {
-            await lockAdministratorChanges(tx);
-            const account = await lockActiveAccount(tx, userId);
-            if (account?.role === Role.ADMIN && role !== Role.ADMIN) {
-              await requireAnotherActiveAdministrator(tx, userId);
-            }
-          }
           const user = await tx.user.update({
             where: { id: userId, ...activeAccount, passwordHash },
             // [VULN:E29] (T02) role passes straight into the update payload.
-            data: { username, email, role },
+            data: { username, email },
             select: profileFields,
           });
           if (email !== undefined)

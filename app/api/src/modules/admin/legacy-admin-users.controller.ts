@@ -1,10 +1,12 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
+import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { ApiContract, responseSchemas } from '../../openapi/response-schemas';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { AdminUsersService } from './admin-users.service';
 import { ListUsersDto } from './dto/users.dto';
-
 // RFC 9745 structured date, 2026-11-27 00:00:00 UTC.
 const deprecation = '@1795737600';
 const successor = '</api/v1/admin/users>; rel="successor-version"';
@@ -18,6 +20,8 @@ const successor = '</api/v1/admin/users>; rel="successor-version"';
 // `@Roles([Role.ADMIN])` and `@UseGuards(SessionAuthGuard, RolesGuard)`.
 @Controller('v0/admin/users')
 @ApiTags('Legacy administration')
+@Roles([Role.ADMIN])
+@UseGuards(SessionAuthGuard, RolesGuard)
 export class LegacyAdminUsersController {
   constructor(private readonly users: AdminUsersService) {}
 

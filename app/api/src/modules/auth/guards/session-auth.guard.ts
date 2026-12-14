@@ -1,4 +1,3 @@
-
 import {
   CanActivate,
   ExecutionContext,
@@ -21,7 +20,7 @@ export interface AuthenticatedRequest extends Request {
       avatarUrl?: string | null;
       // [VULN:R8] (T11) Sensitive fields carried on the authenticated request and
       // leaked by GET /me. Phase 3 removes these from the session projection.
-      passwordHash?: string;
+      //  passwordHash?: string;
       isBanned?: boolean;
       deletedAt?: Date | null;
       createdAt?: Date;
@@ -32,14 +31,10 @@ export interface AuthenticatedRequest extends Request {
 
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
-  constructor(
-    private readonly sessionService: SessionService,
-  ) {}
+  constructor(private readonly sessionService: SessionService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<AuthenticatedRequest>();
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
 
     const token = request.cookies?.[sessionCookie];
 

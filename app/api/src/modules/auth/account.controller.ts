@@ -58,7 +58,7 @@ export class AccountController {
     errors: [400, 401, 409, 429],
   })
   @Patch()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(AuthOriginGuard, ThrottlerGuard)
   async update(
     @Req() request: AuthenticatedRequest,
     @Body() dto: UpdateProfileDto,

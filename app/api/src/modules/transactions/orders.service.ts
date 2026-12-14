@@ -79,11 +79,10 @@ export class OrdersService {
     // order — and its CSV invoice via GET /orders/:id/invoice, which calls this method —
     // just by supplying another customer's order id. Phase 3 restores
     // `where: { id, userId }` so a non-owner receives 404.
-    void userId;
     return this.prisma.$transaction(
       async (tx) => {
         const order = await tx.order.findFirst({
-          where: { id },
+          where: { id, userId },
           select: orderDetailFields,
         });
         if (!order) throw new NotFoundException('Order not found');
