@@ -10,6 +10,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { moneyFormat } from '../money';
 
 export class CartQuantityDto {
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
@@ -21,7 +22,7 @@ export class CartQuantityDto {
 
 export class WalletTransferDto {
   @IsString()
-  @Matches(/^[a-zA-Z0-9_]{3,30}$/)
+ @ Matches(moneyFormat)
   recipientUsername!: string;
 
   // [VULN:E43] (T03) The amount format now allows an optional leading '-', so a negative

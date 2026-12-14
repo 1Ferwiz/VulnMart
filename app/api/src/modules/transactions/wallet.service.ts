@@ -11,7 +11,7 @@ import type { PaginationDto } from '../../common/pagination';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { lockWallets } from './commerce-rows';
 import type { WalletTransferDto } from './dto/transaction.dto';
-import { checkMoney, currency } from './money';
+import { checkMoney, currency, positiveMoney } from './money';
 import {
   commerceTransaction,
   lockTransactionActor,
@@ -77,7 +77,7 @@ export class WalletService {
     // x` credits the sender while `recipientBalance = balance + (-x)` debits the victim,
     // and the `balance.lt(value)` funds check trivially passes for a negative value.
     // Phase 3 restores `positiveMoney(amount)` and the non-negative DTO format.
-    const value = new Prisma.Decimal(amount);
+    const value = positiveMoney(amount)
     return commerceTransaction(this.prisma, async (tx) => {
       const recipient = await tx.user.findUnique({
         where: { username: recipientUsername },
