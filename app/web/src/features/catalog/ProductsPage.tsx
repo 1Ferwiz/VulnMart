@@ -162,9 +162,7 @@ export function ProductsPage() {
           //   <img src=x onerror=alert(document.cookie)>
           // executes when results render. Phase 3 renders the term as plain text
           // (e.g. {`Results for "${search}"`}).
-          <h2
-            dangerouslySetInnerHTML={{ __html: `Results for "${search}"` }}
-          />
+          <h2>{`Results for "${search}"`}</h2>
         ) : (
           <h2>Featured products</h2>
         )}

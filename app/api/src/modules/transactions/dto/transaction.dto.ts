@@ -22,14 +22,14 @@ export class CartQuantityDto {
 
 export class WalletTransferDto {
   @IsString()
- @ Matches(moneyFormat)
+ @Matches(/^[a-zA-Z0-9_]{3,30}$/)
   recipientUsername!: string;
 
   // [VULN:E43] (T03) The amount format now allows an optional leading '-', so a negative
   // transfer passes validation and reaches WalletService.transfer. Phase 3 restores
   // `@Matches(moneyFormat)` (non-negative only).
   @IsString()
-  @Matches(/^-?(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/)
+  @Matches(moneyFormat)
   amount!: string;
 }
 
