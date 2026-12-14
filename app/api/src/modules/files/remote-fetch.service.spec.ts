@@ -61,24 +61,22 @@ describe('restricted remote file transport with a synthetic fixture', () => {
       originalname: 'fixture.txt',
     });
     expect(pinned).toBe(address);
-    // [VULN:E36] The allowlist is removed, so a non-configured URL is also fetched
-    // (no 403). Phase 3 restores the allowlist and this rejects with 403.
+    // [VULN:E36] Phase 3 restores the allowlist, so a URL that is not configured is
+    // rejected with 403 before any request is made.
     await expect(
       fetcher.download(source + '?other=value'),
-    ).resolves.toMatchObject({ originalname: 'fixture.txt' });
-    expect(request).toHaveBeenCalledTimes(2);
+    ).rejects.toMatchObject({ status: 403 });
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it('fetches even when lookup returns a private address (SSRF)', async () => {
-    // [VULN:E36] The private/loopback/link-local destination block is removed, so the
-    // server connects to internal addresses instead of rejecting with 403. Phase 3
-    // restores the publicAddress check and this rejects before any request is made.
+  it('rejects a private resolved address (SSRF)', async () => {
+    // [VULN:E36] Phase 3 restores the publicAddress check, so a private/loopback/
+    // link-local destination is rejected with 403 before any request is made.
     dns.mockResolvedValue([{ address: '192.168.5.10', family: 4 }] as never);
-    respond(200, [Buffer.from('internal')]);
-    await expect(fetcher.download(source)).resolves.toMatchObject({
-      originalname: 'fixture.txt',
+    await expect(fetcher.download(source)).rejects.toMatchObject({
+      status: 403,
     });
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('rejects redirects and encoded responses without following them', async () => {

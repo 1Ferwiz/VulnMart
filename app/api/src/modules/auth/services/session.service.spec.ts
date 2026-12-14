@@ -95,9 +95,8 @@ describe('SessionService', () => {
   it('validates an active session', async () => {
     const result = await service.validateSession('test-token');
 
-    // [VULN:R8] (T11) The v1-vulnerable session projection over-selects and returns
-    // sensitive fields (passwordHash/createdAt/updatedAt plus isBanned/deletedAt).
-    // Phase 3 trims this back to id/email/username/role/avatarUrl.
+    // [VULN:R8] (T11) Phase 3 trims the session projection to the public profile fields
+    // only: passwordHash/createdAt/updatedAt are no longer selected or returned.
     expect(result).toEqual({
       sessionId: activeSession.id,
       user: {
@@ -128,9 +127,6 @@ describe('SessionService', () => {
             avatarUrl: true,
             isBanned: true,
             deletedAt: true,
-            passwordHash: true,
-            createdAt: true,
-            updatedAt: true,
           },
         },
       },

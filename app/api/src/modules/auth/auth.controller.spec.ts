@@ -183,16 +183,15 @@ describe('AuthController - Login', () => {
       },
     } as AuthenticatedRequest;
 
-    // [VULN:R6] (T04) In the v1-vulnerable build logout does NOT revoke the server-side
-    // session; it only clears the browser cookie. Phase 3 restores revocation and this
-    // test should assert revokeSession was called with the token.
-    it('does not revoke the server-side session (v1-vulnerable)', async () => {
+    // [VULN:R6] (T04) Phase 3 restores server-side revocation on logout: the session is
+    // revoked by its token, not just cleared from the browser.
+    it('revokes the server-side session on logout', async () => {
       await controller.logout(
         authenticatedRequest,
         mockResponse as unknown as Response,
       );
 
-      expect(mockSessionService.revokeSession).not.toHaveBeenCalled();
+      expect(mockSessionService.revokeSession).toHaveBeenCalledWith(testToken);
     });
 
     it('clears the session cookie', async () => {
